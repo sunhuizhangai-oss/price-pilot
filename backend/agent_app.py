@@ -9,6 +9,37 @@ from backend.agent_orchestrator import handle_message
 ROOT=Path(__file__).resolve().parent.parent
 HTML=ROOT/"frontend"/"agent.html"
 
+
+# Backward-compatible deterministic API retained for V0.1 callers and tests.
+def analyze(payload: dict) -> dict:
+    from backend.price_scenarios import simulate_price_scenarios
+    name=str(payload.get("product_name","")).strip()
+    if not name: raise ValueError("请填写商品名称")
+    try:
+        result=simulate_price_scenarios({
+            "product_name":name,
+            "unit_cost":payload.get("unit_cogs"),
+            "other_variable_cost":payload.get("other_variable_cost",0),
+            "fee_rate_pct":payload.get("fee_rate",0),
+            "fixed_period_cost":payload.get("fixed_period_cost",0),
+            "reference_price":payload.get("reference_price"),
+            "candidate_prices":[float(x.strip()) for x in str(payload.get("candidate_prices","")).replace("，",",").split(",") if x.strip()],
+            "inventory_units":payload.get("inventory"),
+            "scenarios":[{"name":"base","reference_units":payload.get("reference_units"),"elasticity":payload.get("elasticity"),"evidence_label":payload.get("demand_evidence","user_assumption")}]
+        })
+    except (TypeError,ValueError) as exc:
+        raise ValueError(str(exc))
+    rows=[]
+    for item in result["candidate_results"]:
+        if not item.get("feasible"): continue
+        s=item["scenarios"][0]
+        rows.append({"price":item["price"],"expected_demand":s["expected_demand"],"expected_sales":s["expected_sales"],"expected_unsold":s["expected_unsold"],"stockout_probability":s["stockout_probability"],"revenue":s["revenue"],"unit_contribution":s["unit_contribution"],"contribution_profit":s["contribution_profit"],"gross_margin_pct":None,"contribution_margin_pct":s["contribution_margin_pct"]})
+    if not rows: raise ValueError("没有满足成本底线的候选价格")
+    best=max(rows,key=lambda x:x["contribution_profit"])
+    from backend.pricing_engine import CostStructure,PriceConstraints,derive_price_floor,break_even_units
+    costs=CostStructure(unit_cogs=float(payload["unit_cogs"]),other_variable_cost_per_unit=float(payload.get("other_variable_cost",0)),percentage_fee_rate=float(payload.get("fee_rate",0))/100,fixed_period_cost=float(payload.get("fixed_period_cost",0)))
+    return {"product_name":name,"recommended_price":best["price"],"price_floor":result["price_floor"],"break_even_units_at_recommended_price":break_even_units(best["price"],costs),"objective":"期间贡献利润最大化（候选价格集合内）","candidates":rows,"assumptions":result["assumptions"],"human_approval_required":True,"auto_execute":False}
+
 class Handler(BaseHTTPRequestHandler):
     def send_json(self,status,data):
         raw=json.dumps(data,ensure_ascii=False).encode()
