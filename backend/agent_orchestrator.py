@@ -18,6 +18,13 @@ def _extract(text: str, state: dict) -> dict:
     data = dict(state.get("product", {}))
     text_clean=text.strip()
     data.setdefault("unknown_fields", [])
+    # Clean legacy parser artifacts that may have been stored as literal unknown labels.
+    if data.get("brand") in {"未知","暂时未知","没有品牌","不详"}:
+        data.pop("brand", None)
+        if "brand" not in data["unknown_fields"]: data["unknown_fields"].append("brand")
+    if data.get("style_code") in {"未知","暂时未知","厂家款号暂时未知","不详"}:
+        data.pop("style_code", None)
+        if "style_code" not in data["unknown_fields"]: data["unknown_fields"].append("style_code")
     # Explicitly unknown brand/style should remain null, not be captured as literal values.
     brand_unknown = bool(re.search(r"(?:没有品牌|无品牌|品牌(?:暂时)?未知|品牌不详)", text_clean))
     style_unknown = bool(re.search(r"(?:厂家款号|款号|货号|SKU)(?:暂时)?未知|没有(?:厂家)?款号", text_clean, re.I))
