@@ -6,7 +6,7 @@ from backend.pricing_engine import (
     break_even_price_for_target_units, break_even_units,
     constant_elasticity_demand, derive_price_floor, evaluate_price,
     expected_poisson_sales, generate_price_grid, logistic_wtp_demand,
-    optimize_prices, predict_from_posterior, unit_economics,
+    optimize_prices, predict_from_posterior, unit_economics, dynamic_price_action,
 )
 
 
@@ -112,6 +112,17 @@ class PricingEngineTests(unittest.TestCase):
         posterior = bayesian_update_demand_grid(observations, 20, [5, 10, 15], [-2, -1, 0])
         self.assertEqual(posterior["evidence_type"], "observational_association_only")
         self.assertIn("does not remove price endogeneity", posterior["causal_warning"])
+
+
+    def test_dynamic_action_is_bounded_and_requires_approval(self):
+        costs = CostStructure(unit_cogs=10)
+        constraints = PriceConstraints(current_price=20, max_change_pct=0.1)
+        action = dynamic_price_action(20, 22, costs, constraints)
+        self.assertEqual(action["action"], "raise")
+        self.assertTrue(action["requires_human_approval"])
+        self.assertFalse(action["auto_execute"])
+        with self.assertRaises(ValueError):
+            dynamic_price_action(20, 23, costs, constraints)
 
 
 if __name__ == "__main__":
