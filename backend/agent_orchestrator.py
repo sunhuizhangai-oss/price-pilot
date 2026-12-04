@@ -66,6 +66,11 @@ def _extract(text: str, state: dict) -> dict:
             data["style_code"] = style.group(1)
             data.setdefault("_sources", {})["style_code"] = "user_input"
             data["unknown_fields"] = [x for x in data["unknown_fields"] if x != "style_code"]
+    clothing_terms=["羽绒服","夹克","卫衣","T恤","衬衫","裤子","裙子","外套","大衣"]
+    if any(term in text for term in clothing_terms):
+        data["name"]=next(term for term in clothing_terms if term in text)
+        data["category"]="服装"
+        data.setdefault("_sources", {})["name"]="user_input"
     if not data.get("name") and text.strip():
         # retain natural-language product description; do not infer missing specs
         data["description"] = text[:500]
