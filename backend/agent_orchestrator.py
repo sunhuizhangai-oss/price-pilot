@@ -30,7 +30,7 @@ def _extract(text: str, state: dict) -> dict:
     patterns = {
         "unit_cost": r"(?:拿货价|进货价|进价|成本价|成本)\s*(?:是|为|约|[:：])?\s*(\d+(?:\.\d+)?)\s*元?",
         "quantity": r"(?:进了|进货|数量|件数|库存)\s*(\d+)\s*(?:件|套|个)?",
-        "other_variable_cost": r"(?:其他成本|包装费|运费|单件其他成本)\s*(?:是|为|约|[:：])?\s*(\d+(?:\.\d+)?)\s*元?",
+        "other_variable_cost": r"(?:其他变动成本|其他成本|包装费|运费|单件其他成本)\s*(?:每件|单件)?\s*(?:是|为|约|[:：])?\s*(\d+(?:\.\d+)?)\s*元?",
         "reference_price": r"(?:当前售价|参考售价|现在卖|售价)\s*(?:是|为|约|[:：])?\s*(\d+(?:\.\d+)?)\s*元?",
     }
     for key, pattern in patterns.items():
