@@ -16,6 +16,9 @@ def _now():
 
 def _extract(text: str, state: dict) -> dict:
     data = dict(state.get("product", {}))
+    if text.strip() in {"没有","没有其他成本","无","0","暂时没有"} and data.get("other_variable_cost") is None:
+        data["other_variable_cost"] = 0.0
+        data.setdefault("_sources", {})["other_variable_cost"] = "user_confirmed_zero"
     patterns = {
         "unit_cost": r"(?:拿货价|进货价|进价|成本价|成本)\s*(?:是|为|约|[:：])?\s*(\d+(?:\.\d+)?)\s*元?",
         "quantity": r"(?:进了|进货|数量|件数|库存)\s*(\d+)\s*(?:件|套|个)?",
