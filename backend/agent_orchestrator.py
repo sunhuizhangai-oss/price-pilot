@@ -18,19 +18,35 @@ def _extract(text: str, state: dict) -> dict:
     data = dict(state.get("product", {}))
     text_clean=text.strip()
     data.setdefault("unknown_fields", [])
-    if any(term in text_clean for term in ["品牌暂时未知","品牌未知","没有品牌","无品牌","款号未知","厂家款号未知","暂时未知"]):
+    # Explicitly unknown brand/style should remain null, not be captured as literal values.
+    brand_unknown = bool(re.search(r"(?:没有品牌|无品牌|品牌(?:暂时)?未知|品牌不详)", text_clean))
+    style_unknown = bool(re.search(r"(?:厂家款号|款号|货号|SKU)(?:暂时)?未知|没有(?:厂家)?款号", text_clean, re.I))
+    if brand_unknown:
+        data.pop("brand", None)
         if "brand" not in data["unknown_fields"]: data["unknown_fields"].append("brand")
+    if style_unknown:
+        data.pop("style_code", None)
         if "style_code" not in data["unknown_fields"]: data["unknown_fields"].append("style_code")
+
+    # Parse positive unit-cost statements such as “每件还有20元包装和运输费用”.
+    other_cost_patterns = [
+        r"每件(?:还有|另有|增加|包含)?\s*(\d+(?:\.\d+)?)\s*元\s*(?:的)?(?:包装|运输|运费|物流|其他变动成本)",
+        r"(?:其他变动成本|其他成本|包装费|运费|单件其他成本)\s*(?:每件|单件)?\s*(?:是|为|约|[:：])?\s*(\d+(?:\.\d+)?)\s*元?",
+    ]
     if any(term in text_clean for term in ["没有其他成本","没有其他变动成本","无其他成本","没有运费和包装","暂时没有其他成本"]):
         data["other_variable_cost"] = 0.0
         data.setdefault("_sources", {})["other_variable_cost"] = "user_confirmed_zero"
-    elif text_clean in {"没有","无","0","暂时没有"} and data.get("other_variable_cost") is None:
-        data["other_variable_cost"] = 0.0
-        data.setdefault("_sources", {})["other_variable_cost"] = "user_confirmed_zero"
+    else:
+        for pattern in other_cost_patterns:
+            m = re.search(pattern, text_clean)
+            if m:
+                data["other_variable_cost"] = float(m.group(1))
+                data.setdefault("_sources", {})["other_variable_cost"] = "user_input"
+                break
+
     patterns = {
         "unit_cost": r"(?:拿货价|进货价|进价|成本价|成本)\s*(?:是|为|约|[:：])?\s*(\d+(?:\.\d+)?)\s*元?",
         "quantity": r"(?:进了|进货|数量|件数|库存)\s*(\d+)\s*(?:件|套|个)?",
-        "other_variable_cost": r"(?:其他变动成本|其他成本|包装费|运费|单件其他成本)\s*(?:每件|单件)?\s*(?:是|为|约|[:：])?\s*(\d+(?:\.\d+)?)\s*元?",
         "reference_price": r"(?:当前售价|参考售价|现在卖|售价)\s*(?:是|为|约|[:：])?\s*(\d+(?:\.\d+)?)\s*元?",
     }
     for key, pattern in patterns.items():
@@ -38,18 +54,18 @@ def _extract(text: str, state: dict) -> dict:
         if m:
             data[key] = float(m.group(1)) if key != "quantity" else int(m.group(1))
             data.setdefault("_sources", {})[key] = "user_input"
-    if any(k in text for k in ["羽绒服","夹克","卫衣","T恤","衬衫","裤子","裙子","外套","大衣"]):
-        data["name"] = next((x for x in ["羽绒服","夹克","卫衣","T恤","衬衫","裤子","裙子","外套","大衣"] if x in text), data.get("name","服装"))
-        data["category"] = "服装"
-        data.setdefault("_sources", {})["name"] = "user_input"
-    brand = re.search(r"(?:品牌|牌子)\s*(?:是|为|叫|[:：])?\s*([\w\u4e00-\u9fff-]{2,30})", text)
-    if brand:
-        data["brand"] = brand.group(1)
-        data.setdefault("_sources", {})["brand"] = "user_input"
-    style = re.search(r"(?:款号|货号|SKU)\s*(?:是|为|叫|[:：])?\s*([\w-]{2,40})", text, re.I)
-    if style:
-        data["style_code"] = style.group(1)
-        data.setdefault("_sources", {})["style_code"] = "user_input"
+    if not brand_unknown:
+        brand = re.search(r"(?:品牌|牌子)\s*(?:是|为|叫|[:：])?\s*([\w\u4e00-\u9fff-]{2,30})", text)
+        if brand and brand.group(1) not in {"未知","不详","没有"}:
+            data["brand"] = brand.group(1)
+            data.setdefault("_sources", {})["brand"] = "user_input"
+            data["unknown_fields"] = [x for x in data["unknown_fields"] if x != "brand"]
+    if not style_unknown:
+        style = re.search(r"(?:款号|货号|SKU)\s*(?:是|为|叫|[:：])?\s*([\w-]{2,40})", text, re.I)
+        if style and style.group(1) not in {"未知","不详"}:
+            data["style_code"] = style.group(1)
+            data.setdefault("_sources", {})["style_code"] = "user_input"
+            data["unknown_fields"] = [x for x in data["unknown_fields"] if x != "style_code"]
     if not data.get("name") and text.strip():
         # retain natural-language product description; do not infer missing specs
         data["description"] = text[:500]
