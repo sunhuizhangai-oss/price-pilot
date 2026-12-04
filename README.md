@@ -4,6 +4,36 @@
 
 PricePilot 是面向小微企业经营者与初创创业者的 AI 定价决策助手。项目重点解决新品缺少历史销售数据时的冷启动定价问题，并在商品上市后结合真实经营反馈持续优化价格。
 
+## 数学模型与计算引擎
+
+- [数学模型规格书](docs/MATHEMATICAL_MODEL_SPEC.md)
+- [计算引擎API契约](docs/ENGINE_API.md)
+- [Python计算引擎源码](backend/pricing_engine/engine.py)
+- [计算引擎单元测试](tests/test_pricing_engine.py)
+- [新品冷启动模拟示例](examples/cold_start_demo.py)
+
+当前引擎包含：
+- 单位经济性、毛利率、贡献利润、盈亏平衡和价格底线；
+- 恒定价格弹性需求曲线；
+- 基于Logistic对数WTP分布的需求曲线；
+- Poisson需求下的库存截断期望销量；
+- base-case、expected-value和maximin候选价格优化；
+- 基于离散参数网格的贝叶斯需求更新，缺货观察采用右截断似然。
+
+运行测试：
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+运行模拟示例：
+
+```bash
+python examples/cold_start_demo.py
+```
+
+所有示例输入均为模拟假设。Poisson和恒定弹性模型是MVP基线，不代表所有商品的真实需求分布。观察数据的贝叶斯更新不自动具备因果解释。
+
 ## Research knowledge base
 
 - [Interdisciplinary pricing theory and AI implementation](docs/PRICING_THEORY.md)
