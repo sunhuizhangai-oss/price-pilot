@@ -95,7 +95,7 @@ class PricingEngineTests(unittest.TestCase):
             PriceObservation(20, 10, randomized_price_assignment=True),
             PriceObservation(22, 8, randomized_price_assignment=True),
             PriceObservation(18, 12, randomized_price_assignment=True),
-            PriceObservation(20, 5, inventory_units=5, stockout=True),
+            PriceObservation(20, 5, inventory_units=5, stockout=True, randomized_price_assignment=True),
         ]
         posterior = bayesian_update_demand_grid(
             observations, 20, [3, 5, 7, 9, 12], [-2, -1, -0.5, 0]
