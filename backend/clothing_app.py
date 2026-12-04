@@ -5,6 +5,7 @@ Optional LLM + web research: OPENAI_API_KEY and PRICEPILOT_MODEL.
 """
 from __future__ import annotations
 import json, os, re
+from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -73,10 +74,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length",str(len(raw))); self.send_header("Cache-Control","no-store")
         self.end_headers(); self.wfile.write(raw)
     def do_GET(self):
-        if self.path=="/api/health":
+        path=urlsplit(self.path).path
+        if path=="/favicon.ico":
+            self.send_response(204); self.end_headers(); return
+        if path=="/api/health":
             return self.send_json(200,{"ok":True,"version":"0.2","llm_enabled":bool(os.getenv("OPENAI_API_KEY")),"market_search_enabled":bool(os.getenv("OPENAI_API_KEY"))})
-        if self.path in ("/","/index.html"): self.path="/clothing.html"
-        if self.path=="/clothing.html":
+        if path in ("/","/index.html"): path="/clothing.html"
+        if path=="/clothing.html":
             try: raw=HTML.read_bytes()
             except FileNotFoundError: return self.send_json(500,{"error":"frontend/clothing.html not found"})
             self.send_response(200); self.send_header("Content-Type","text/html; charset=utf-8"); self.send_header("Content-Length",str(len(raw))); self.end_headers(); self.wfile.write(raw); return
