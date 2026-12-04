@@ -389,6 +389,8 @@ Pr(q_0,\epsilon\mid Data)\propto L(Data\mid q_0,\epsilon)Pr(q_0,\epsilon)
 
 MVP先使用规则和约束优化，不部署自主强化学习。
 
+当前代码已提供 dynamic_price_action：将优化器提出的价格与当前价格比较，输出raise/lower/hold，并重新检查成本底线、最高价格和单次调价幅度。该函数只生成建议，不执行真实改价。
+
 触发信息：
 - 近期销量；
 - 当前库存；
