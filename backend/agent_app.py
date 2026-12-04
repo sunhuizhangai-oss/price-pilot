@@ -53,6 +53,7 @@ def analyze(payload: dict) -> dict:
     min_contribution = _num(payload, "min_unit_contribution", 0, 0)
     user_min = _num(payload, "user_min_price", None, 0.01)
     max_price = _num(payload, "max_price", None, 0.01)
+    max_change_pct = _num(payload, "max_change_pct", None, 0, 99)
 
     reference_price = _num(payload, "reference_price", None, 0.01)
     reference_units = _num(payload, "reference_units", None, 0)
@@ -81,6 +82,7 @@ def analyze(payload: dict) -> dict:
         max_price=max_price,
         current_price=current,
         min_unit_contribution=min_contribution,
+        max_change_pct=(max_change_pct / 100) if max_change_pct is not None and current is not None else None,
     )
     # The elasticity is a user-supplied scenario, never silently inferred.
     scenario = DemandScenario(
@@ -91,13 +93,15 @@ def analyze(payload: dict) -> dict:
         evidence_label=str(payload.get("demand_evidence", "user_assumption")),
         notes=str(payload.get("demand_notes", ""))[:500],
     )
+    business_goal = str(payload.get("business_goal", "利润优先"))
+    objective = "units_sold" if business_goal in ("市场进入/新品试销", "库存周转") else "contribution_profit"
     result = optimize_prices(
         costs=costs,
         scenarios=[scenario],
         price_candidates=candidates,
         constraints=constraints,
         selection_rule="base_case",
-        objective="contribution_profit",
+        objective=objective,
         inventory_units=int(inventory) if inventory is not None else None,
     )
     rows = []
@@ -124,7 +128,7 @@ def analyze(payload: dict) -> dict:
         "recommendation_type": "基于所提供需求假设的候选方案最优值",
         "price_floor": floor,
         "break_even_units_at_recommended_price": break_even_units(best_price, costs),
-        "objective": "期间贡献利润最大化（候选价格集合内）",
+        "objective": ("预计销量最大化（受价格底线约束，候选价格集合内）" if objective == "units_sold" else "期间贡献利润最大化（候选价格集合内）"),
         "selection_rule": "base_case",
         "evidence": {
             "cost": "user_input",
