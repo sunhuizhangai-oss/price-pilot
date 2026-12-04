@@ -43,11 +43,14 @@ class PriceConstraints:
     min_gross_margin: Optional[float] = None
 
     def __post_init__(self) -> None:
-        for name in ("user_min_price", "max_price", "current_price",
-                     "min_unit_contribution"):
+        for name in ("user_min_price", "max_price", "current_price"):
             value = getattr(self, name)
             if value is not None and (not isfinite(value) or value <= 0):
                 raise ValueError(f"{name} must be a finite positive number.")
+        if self.min_unit_contribution is not None and (
+            not isfinite(self.min_unit_contribution) or self.min_unit_contribution < 0
+        ):
+            raise ValueError("min_unit_contribution must be finite and non-negative.")
         if self.max_change_pct is not None and (
             not isfinite(self.max_change_pct) or not 0 <= self.max_change_pct < 1
         ):
@@ -145,8 +148,9 @@ def unit_economics(price: float, costs: CostStructure,
     """Calculate unit and period economics. Fixed costs are period-level."""
     if not isfinite(price) or price <= 0:
         raise ValueError("price must be positive.")
-    if expected_sales < 0 or expected_unsold < 0:
-        raise ValueError("Expected sales and unsold units cannot be negative.")
+    if (not isfinite(expected_sales) or not isfinite(expected_unsold)
+            or expected_sales < 0 or expected_unsold < 0):
+        raise ValueError("Expected sales and unsold units must be finite and non-negative.")
     fee_per_sold_unit = price * costs.percentage_fee_rate
     gross_profit_per_unit = price - costs.unit_cogs
     contribution_per_unit = (
@@ -229,8 +233,9 @@ def break_even_price_for_target_units(target_units: float,
 def constant_elasticity_demand(price: float, reference_price: float,
                                reference_units: float, elasticity: float) -> float:
     """Power demand curve anchored at (reference_price, reference_units)."""
-    if price <= 0 or reference_price <= 0:
-        raise ValueError("Prices must be positive.")
+    if (not isfinite(price) or not isfinite(reference_price)
+            or price <= 0 or reference_price <= 0):
+        raise ValueError("Prices must be finite and positive.")
     if reference_units < 0 or elasticity > 0 or not isfinite(elasticity):
         raise ValueError("reference_units must be non-negative and elasticity <= 0.")
     if reference_units == 0:
@@ -241,7 +246,8 @@ def constant_elasticity_demand(price: float, reference_price: float,
 def logistic_wtp_demand(price: float, market_size: float,
                         median_wtp: float, log_scale: float) -> float:
     """Expected demand from a logistic distribution of log(WTP)."""
-    if price <= 0 or median_wtp <= 0 or market_size < 0 or log_scale <= 0:
+    if (not all(isfinite(v) for v in (price, market_size, median_wtp, log_scale))
+            or price <= 0 or median_wtp <= 0 or market_size < 0 or log_scale <= 0):
         raise ValueError("Invalid WTP demand inputs.")
     z = log(price / median_wtp) / log_scale
     if z >= 700:
@@ -272,7 +278,7 @@ def _poisson_log_tail_ge(k: int, lam: float) -> float:
         total += p
         if p < total * 1e-15 and n > lam:
             break
-    return log(total) if total > 0 else float("-inf")
+    return min(0.0, log(total)) if total > 0 else float("-inf")
 
 
 def poisson_tail_ge(k: int, lam: float) -> float:
@@ -379,7 +385,7 @@ def optimize_prices(costs: CostStructure,
     if ceiling is not None and ceiling < floor_price:
         raise ValueError("No feasible price after applying price-change constraints.")
     prices = sorted({round(float(p), 2) for p in price_candidates
-                     if isfinite(float(p)) and float(p) >= floor_price - 1e-9
+                     if isfinite(float(p)) and float(p) > 0 and float(p) >= floor_price - 1e-9
                      and (ceiling is None or float(p) <= ceiling + 1e-9)
                      and (constraints.max_price is None or float(p) <= constraints.max_price + 1e-9)})
     if not prices:
