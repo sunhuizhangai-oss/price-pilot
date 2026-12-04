@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from backend.agent_orchestrator import handle_message
 
 ROOT=Path(__file__).resolve().parent.parent
-HTML=ROOT/"frontend"/"agent.html"
+HTML=ROOT/"frontend"/"ui-v1.html"
 
 
 # Backward-compatible deterministic API retained for V0.1 callers and tests.
@@ -52,8 +52,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(204);self.end_headers();return
         if path=="/api/health":
             return self.send_json(200,{"ok":True,"version":"0.3-alpha","mode":"deterministic-agent-with-simulated-demand"})
-        if path in ("/","/index.html"):path="/agent.html"
-        if path=="/agent.html":
+        if path in ("/","/index.html","/agent.html","/ui-v1.html"):path="/ui-v1.html"
+        if path=="/ui-v1.html":
             try:raw=HTML.read_bytes()
             except FileNotFoundError:return self.send_json(500,{"error":"frontend/agent.html not found"})
             self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8")
