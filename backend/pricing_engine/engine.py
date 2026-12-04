@@ -569,3 +569,40 @@ def predict_from_posterior(posterior: dict, price: float,
         "stockout_probability": round(stockout_probability, 6),
         "interpretation": "Posterior predictive estimate under the Poisson constant-elasticity model; not automatically a causal forecast.",
     }
+
+
+def dynamic_price_action(current_price: float, proposed_price: float,
+                         constraints: Optional[PriceConstraints] = None,
+                         tolerance: float = 0.01) -> dict:
+    """Classify a constrained proposal as raise/lower/hold; never executes it."""
+    if (not isfinite(current_price) or not isfinite(proposed_price)
+            or current_price <= 0 or proposed_price <= 0):
+        raise ValueError("Current and proposed prices must be finite and positive.")
+    if not isfinite(tolerance) or tolerance < 0:
+        raise ValueError("tolerance must be finite and non-negative.")
+    constraints = constraints or PriceConstraints(current_price=current_price)
+    floor_price = derive_price_floor(
+        CostStructure(unit_cogs=0), constraints
+    )
+    ceiling = derive_price_ceiling(constraints)
+    if proposed_price < floor_price - 1e-9:
+        raise ValueError("Proposed price is below the permitted price floor.")
+    if ceiling is not None and proposed_price > ceiling + 1e-9:
+        raise ValueError("Proposed price exceeds the permitted price ceiling.")
+    delta = proposed_price - current_price
+    if abs(delta) <= tolerance:
+        action = "hold"
+    elif delta > 0:
+        action = "raise"
+    else:
+        action = "lower"
+    return {
+        "action": action,
+        "current_price": round(current_price, 2),
+        "proposed_price": round(proposed_price, 2),
+        "absolute_change": round(delta, 2),
+        "relative_change_pct": round(delta / current_price, 6),
+        "requires_human_approval": True,
+        "auto_execute": False,
+        "message": "This is a recommendation only. The merchant must approve any real price change.",
+    }
