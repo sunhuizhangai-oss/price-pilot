@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PricePilot｜AI定价决策助手 V0.1</title>
+<style>
+:root{font-family:Inter,"Microsoft YaHei",sans-serif;color:#202a25;background:#f5f7f4;line-height:1.55}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:1100px;margin:auto;padding:28px 18px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+.brand{font-weight:800;font-size:22px;color:#164c37}.tag{font-size:12px;background:#e5efe8;color:#226344;padding:5px 10px;border-radius:20px}
+h1{font-size:32px;margin:8px 0;color:#153d2e}h2{font-size:19px;margin:0 0 14px}.sub{color:#66736b;margin:0 0 24px}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}.card{background:white;border:1px solid #e1e7e1;border-radius:16px;padding:20px;box-shadow:0 5px 20px #1d3b2510}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-size:13px;color:#59675f}
+input,select,textarea{font:inherit;border:1px solid #d7dfd8;border-radius:9px;padding:10px 11px;background:#fff;width:100%;min-width:0}
+textarea{min-height:68px;resize:vertical}.hint{font-size:12px;color:#758078;margin:3px 0 0}
+button{border:0;border-radius:10px;background:#176442;color:white;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}.secondary{background:#edf3ee;color:#24563c}.actions{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.status{font-size:13px;color:#607267}.result{display:none;margin-top:18px}.hero{background:#173f2f;color:white;border-radius:14px;padding:18px}.hero small{color:#d2e4d8}.price{font-size:38px;font-weight:800;margin:2px 0}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.kpi{background:#f1f5f1;padding:12px;border-radius:10px}.kpi b{display:block;font-size:18px}.kpi span{font-size:12px;color:#657269}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}th,td{text-align:right;padding:10px 7px;border-bottom:1px solid #e8ece8;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.note{background:#fff8e9;border:1px solid #f0dfb8;border-radius:10px;padding:12px;font-size:13px;margin-top:12px;white-space:pre-wrap}
+.explain{white-space:pre-wrap;font-size:14px;color:#3e4b43}.muted{color:#738077;font-size:12px}.hidden{display:none}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.fields{grid-template-columns:1fr 1fr}}@media(max-width:520px){.fields{grid-template-columns:1fr}h1{font-size:26px}.wrap{padding:18px 12px 40px}.kpis{grid-template-columns:1fr 1fr}.card{padding:15px}}
+</style>
+</head>
+<body><div class="wrap">
+<header><div class="brand">◈ PricePilot 价有据</div><span class="tag">AI定价决策助手 · V0.1</span></header>
+<h1>让每一次定价都有依据</h1><p class="sub">输入商品成本、需求情景和市场信息，调用确定性定价引擎比较方案。AI负责解释，经营者保留最终决定权。</p>
+<div class="grid">
+<section class="card">
+<h2>商品与经营信息</h2>
+<form id="form">
+<div class="fields">
+<div class="field full"><label>商品名称 *</label><input name="product_name" required value="羽绒服" placeholder="例如：品牌羽绒服、民宿大床房、可颂"></div>
+<div class="field"><label>单位进货/商品成本（元）*</label><input name="unit_cogs" type="number" min="0" step=".01" required value="360"></div>
+<div class="field"><label>其他单位变动成本（元）</label><input name="other_variable_cost" type="number" min="0" step=".01" value="20"></div>
+<div class="field"><label>平台/支付费率（%）</label><input name="fee_rate" type="number" min="0" max="99" step=".1" value="0"></div>
+<div class="field"><label>期间固定成本（元，可选）</label><input name="fixed_period_cost" type="number" min="0" step=".01" value="0"></div>
+<div class="field"><label>当前售价（元，可选）</label><input name="current_price" type="number" min=".01" step=".01" value="699"></div>
+<div class="field"><label>库存数量（件，可选）</label><input name="inventory" type="number" min="0" step="1" placeholder="留空表示不设库存上限"></div>
+<div class="field"><label>最低单位贡献利润（元）</label><input name="min_unit_contribution" type="number" min="0" step=".01" value="0"></div>
+<div class="field"><label>价格底线（可选）</label><input name="user_min_price" type="number" min=".01" step=".01" placeholder="例如 499"></div>
+<div class="field"><label>价格上限（可选）</label><input name="max_price" type="number" min=".01" step=".01" placeholder="例如 999"></div>
+<div class="field"><label>参考售价（元）*</label><input name="reference_price" type="number" min=".01" step=".01" required value="699"></div>
+<div class="field"><label>参考销量（件/期间）*</label><input name="reference_units" type="number" min="0" step=".1" required value="30"></div>
+<div class="field"><label>价格弹性（必须明确来源）*</label><input name="elasticity" type="number" min="-10" max="0" step=".05" required value="-1.2"></div>
+<div class="field"><label>需求参数来源</label><select name="demand_evidence"><option value="user_assumption">用户假设</option><option value="historical_data">历史经营数据估计</option><option value="experiment">价格实验</option><option value="simulation">模拟数据</option></select></div>
+<div class="field full"><label>候选售价（逗号分隔）*</label><input name="candidate_prices" required value="599,699,799"></div>
+<div class="field full"><label>竞争环境（可选，注明来源）</label><textarea name="competitor_notes" placeholder="例如：线上同款官方店当前标价799元，采集日期……"></textarea></div>
+<div class="field full"><label>宏观/行业环境（可选）</label><textarea name="macro_notes" placeholder="例如：近期同品类促销增多；这是经营者观察，尚未验证"></textarea></div>
+<div class="field full"><label>经营目标</label><select name="business_goal"><option>利润优先</option><option>市场进入/新品试销</option><option>库存周转</option><option>品牌价格稳定</option></select></div>
+<div class="field full"><label>需求假设说明</label><textarea name="demand_notes" placeholder="说明参考销量和弹性参数来自哪里；没有历史数据时请明确标记为假设。"></textarea></div>
+</div>
+<div class="actions"><button id="run" type="submit">运行定价分析</button><button type="button" class="secondary" id="sample">载入模拟案例</button><span class="status" id="status"></span></div>
+<p class="hint">所有必填需求参数都必须有来源。默认示例为模拟数据，不能当作真实市场预测。</p>
+</form>
+</section>
+<section class="card">
+<h2>定价决策结果</h2>
+<div id="empty" class="muted">填写左侧信息并运行分析，结果将在这里显示。</div>
+<div id="result" class="result">
+<div class="hero"><small>候选价格集合内的建议售价</small><div class="price" id="recommended">—</div><div id="rec-type"></div></div>
+<div class="kpis"><div class="kpi"><span>价格底线</span><b id="floor">—</b></div><div class="kpi"><span>预计销量</span><b id="sales">—</b></div><div class="kpi"><span>期间贡献利润</span><b id="profit">—</b></div></div>
+<div class="muted" id="llm"></div>
+<h3>候选方案比较</h3><div style="overflow-x:auto"><table><thead><tr><th>售价</th><th>预计销量</th><th>销售额</th><th>单位贡献</th><th>期间贡献</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="note" id="assumptions"></div>
+<h3>AI决策解释</h3><p class="explain" id="explanation"></p>
+<div class="actions"><button class="secondary" id="approve">确认采用此建议</button><span class="status" id="approval"></span></div>
+</div></section>
+</div>
+<p class="muted" style="margin-top:18px">V0.1仅生成建议，不会修改真实商品价格。确认按钮只记录本次本地会话确认，不代表已经在任何销售平台执行调价。</p>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+let lastResult=null;
+const money=n=>n==null?"—":"¥"+Number(n).toFixed(2);
+$("#sample").onclick=()=>{const f=$("#form");f.elements.product_name.value="羽绒服（模拟商品）";f.elements.unit_cogs.value=360;f.elements.other_variable_cost.value=20;f.elements.fee_rate.value=0;f.elements.fixed_period_cost.value=0;f.elements.current_price.value=699;f.elements.inventory.value=30;f.elements.min_unit_contribution.value=0;f.elements.user_min_price.value=499;f.elements.max_price.value=999;f.elements.reference_price.value=699;f.elements.reference_units.value=30;f.elements.elasticity.value=-1.2;f.elements.demand_evidence.value="simulation";f.elements.candidate_prices.value="599,699,799";f.elements.demand_notes.value="全部为模拟参数，仅演示模型工作流。";f.elements.competitor_notes.value="模拟：假设线上相似商品报价区间为599—899元。";f.elements.macro_notes.value="模拟：假设同类商品促销增加。";};
+$("#form").onsubmit=async e=>{e.preventDefault();$("#run").disabled=true;$("#status").textContent="正在调用定价引擎…";$("#approval").textContent="";try{const payload=Object.fromEntries(new FormData(e.target));const res=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await res.json();if(!res.ok)throw Error(data.error||"分析失败");lastResult=data;$("#empty").classList.add("hidden");$("#result").style.display="block";$("#recommended").textContent=money(data.recommended_price);$("#rec-type").textContent=data.recommendation_type;$("#floor").textContent=money(data.price_floor);const best=data.candidates.find(x=>x.price===data.recommended_price);$("#sales").textContent=best.expected_sales.toFixed(1)+"件";$("#profit").textContent=money(best.contribution_profit);$("#llm").textContent=data.llm_used?"AI解释模型："+data.llm_used:"规则解释模式（未配置OPENAI_API_KEY）";$("#rows").innerHTML=data.candidates.map(x=>"<tr><td>"+money(x.price)+(x.price===data.recommended_price?" ★":"")+"</td><td>"+x.expected_sales.toFixed(1)+"</td><td>"+money(x.revenue)+"</td><td>"+money(x.unit_contribution)+"</td><td>"+money(x.contribution_profit)+"</td></tr>").join("");$("#assumptions").textContent="数据与限制：\n"+data.assumptions.join("\n");$("#explanation").textContent=data.explanation;$("#status").textContent="分析完成";}catch(err){$("#status").textContent=err.message;}finally{$("#run").disabled=false;}};
+$("#approve").onclick=()=>{if(!lastResult)return;$("#approval").textContent="已在本次会话中确认建议价 "+money(lastResult.recommended_price)+"。请商家自行在销售系统执行。";};
+</script></body></html>
