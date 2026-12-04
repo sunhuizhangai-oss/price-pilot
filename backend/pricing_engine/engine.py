@@ -572,6 +572,7 @@ def predict_from_posterior(posterior: dict, price: float,
 
 
 def dynamic_price_action(current_price: float, proposed_price: float,
+                         costs: CostStructure,
                          constraints: Optional[PriceConstraints] = None,
                          tolerance: float = 0.01) -> dict:
     """Classify a constrained proposal as raise/lower/hold; never executes it."""
@@ -581,9 +582,18 @@ def dynamic_price_action(current_price: float, proposed_price: float,
     if not isfinite(tolerance) or tolerance < 0:
         raise ValueError("tolerance must be finite and non-negative.")
     constraints = constraints or PriceConstraints(current_price=current_price)
-    floor_price = derive_price_floor(
-        CostStructure(unit_cogs=0), constraints
-    )
+    if constraints.current_price is not None and abs(constraints.current_price - current_price) > 1e-9:
+        raise ValueError("constraints.current_price must match current_price.")
+    if constraints.current_price is None:
+        constraints = PriceConstraints(
+            user_min_price=constraints.user_min_price,
+            max_price=constraints.max_price,
+            current_price=current_price,
+            max_change_pct=constraints.max_change_pct,
+            min_unit_contribution=constraints.min_unit_contribution,
+            min_gross_margin=constraints.min_gross_margin,
+        )
+    floor_price = derive_price_floor(costs, constraints)
     ceiling = derive_price_ceiling(constraints)
     if proposed_price < floor_price - 1e-9:
         raise ValueError("Proposed price is below the permitted price floor.")
