@@ -51,11 +51,11 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/favicon.ico":
             self.send_response(204);self.end_headers();return
         if path=="/api/health":
-            return self.send_json(200,{"ok":True,"version":"0.3-alpha","mode":"deterministic-agent-with-simulated-demand"})
+            return self.send_json(200,{"ok":True,"version":"ui-v1.0-agent-alpha","mode":"deterministic-agent-with-simulated-demand"})
         if path in ("/","/index.html","/agent.html","/ui-v1.html"):path="/ui-v1.html"
         if path=="/ui-v1.html":
             try:raw=HTML.read_bytes()
-            except FileNotFoundError:return self.send_json(500,{"error":"frontend/agent.html not found"})
+            except FileNotFoundError:return self.send_json(500,{"error":"frontend/ui-v1.html not found"})
             self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8")
             self.send_header("Content-Length",str(len(raw)));self.end_headers();self.wfile.write(raw);return
         return self.send_json(404,{"error":"Not found"})
