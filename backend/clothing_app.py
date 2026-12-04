@@ -11,6 +11,8 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
 from backend.clothing_decision import analyze_price_ladder, analyze_quotes, validate_product
+from backend.pricing_risks import assess_pricing_risks
+from backend.price_scenarios import simulate_price_scenarios
 
 ROOT=Path(__file__).resolve().parent.parent
 HTML=ROOT/"frontend"/"clothing.html"
@@ -78,7 +80,7 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/favicon.ico":
             self.send_response(204); self.end_headers(); return
         if path=="/api/health":
-            return self.send_json(200,{"ok":True,"version":"0.2","llm_enabled":bool(os.getenv("OPENAI_API_KEY")),"market_search_enabled":bool(os.getenv("OPENAI_API_KEY"))})
+            return self.send_json(200,{"ok":True,"version":"0.3","llm_enabled":bool(os.getenv("OPENAI_API_KEY")),"market_search_enabled":bool(os.getenv("OPENAI_API_KEY"))})
         if path in ("/","/index.html"): path="/clothing.html"
         if path=="/clothing.html":
             try: raw=HTML.read_bytes()
@@ -89,7 +91,7 @@ class Handler(BaseHTTPRequestHandler):
         routes={"/api/intake":intake,"/api/market-research":market_research,"/api/price-ladder":lambda p:analyze_price_ladder(
             p.get("product") or {},p.get("tiers") or [],p.get("survey") or [],
             p.get("fee_rate_pct",0),p.get("fixed_cost_period",0),p.get("target_exposure"),p.get("objective","balanced")),
-            "/api/quote-analysis":lambda p:analyze_quotes(p.get("quotes") or [],p.get("currency","CNY"))}
+            "/api/quote-analysis":lambda p:analyze_quotes(p.get("quotes") or [],p.get("currency","CNY")),\n            "/api/risk-assessment":assess_pricing_risks,\n            "/api/price-scenarios":simulate_price_scenarios}
         fn=routes.get(self.path)
         if not fn:return self.send_json(404,{"error":"Not found"})
         try:
@@ -98,13 +100,13 @@ class Handler(BaseHTTPRequestHandler):
             payload=json.loads(self.rfile.read(size))
             return self.send_json(200,fn(payload))
         except Exception as exc:return self.send_json(400,{"error":str(exc)})
-    def log_message(self,fmt,*args): print("[PricePilot V0.2]",fmt%args)
+    def log_message(self,fmt,*args): print("[PricePilot V0.3]",fmt%args)
 
 
 def main():
     host=os.getenv("PRICEPILOT_HOST","127.0.0.1"); port=int(os.getenv("PRICEPILOT_V02_PORT","8766"))
     server=ThreadingHTTPServer((host,port),Handler)
-    print(f"PricePilot V0.2 clothing decision assistant running at http://{host}:{port}")
+    print(f"PricePilot V0.3 clothing decision assistant running at http://{host}:{port}")
     print("LLM and web research:", "enabled" if os.getenv("OPENAI_API_KEY") else "disabled (manual market quotes supported)")
     server.serve_forever()
 
