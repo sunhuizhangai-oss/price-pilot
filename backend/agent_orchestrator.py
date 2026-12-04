@@ -16,7 +16,15 @@ def _now():
 
 def _extract(text: str, state: dict) -> dict:
     data = dict(state.get("product", {}))
-    if text.strip() in {"没有","没有其他成本","无","0","暂时没有"} and data.get("other_variable_cost") is None:
+    text_clean=text.strip()
+    data.setdefault("unknown_fields", [])
+    if any(term in text_clean for term in ["品牌暂时未知","品牌未知","没有品牌","无品牌","款号未知","厂家款号未知","暂时未知"]):
+        if "brand" not in data["unknown_fields"]: data["unknown_fields"].append("brand")
+        if "style_code" not in data["unknown_fields"]: data["unknown_fields"].append("style_code")
+    if any(term in text_clean for term in ["没有其他成本","没有其他变动成本","无其他成本","没有运费和包装","暂时没有其他成本"]):
+        data["other_variable_cost"] = 0.0
+        data.setdefault("_sources", {})["other_variable_cost"] = "user_confirmed_zero"
+    elif text_clean in {"没有","无","0","暂时没有"} and data.get("other_variable_cost") is None:
         data["other_variable_cost"] = 0.0
         data.setdefault("_sources", {})["other_variable_cost"] = "user_confirmed_zero"
     patterns = {
@@ -52,9 +60,10 @@ def _missing(product: dict) -> list[str]:
     if not product.get("name"): questions.append("这件商品具体是什么品类或名称？")
     if product.get("unit_cost") is None: questions.append("每件进货价是多少？")
     if not product.get("quantity"): questions.append("这次进货多少件？")
-    if not product.get("brand") and not product.get("style_code"):
+    unknown=set(product.get("unknown_fields", []))
+    if not product.get("brand") and not product.get("style_code") and not {"brand","style_code"}.issubset(unknown):
         questions.append("有品牌或厂家款号吗？没有也可以回答暂时未知。")
-    if product.get("other_variable_cost") is None:
+    if product.get("other_variable_cost") is None and "other_variable_cost" not in unknown:
         questions.append("每件还有运费、包装等其他变动成本吗？没有可填0。")
     return questions[:3]
 
