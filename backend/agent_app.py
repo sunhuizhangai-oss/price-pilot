@@ -25,7 +25,7 @@ def analyze(payload: dict) -> dict:
             "reference_price":payload.get("reference_price"),
             "candidate_prices":[float(x.strip()) for x in str(payload.get("candidate_prices","")).replace("，",",").split(",") if x.strip()],
             "inventory_units":payload.get("inventory"),
-            "scenarios":[{"name":"base","reference_units":payload.get("reference_units"),"elasticity":payload.get("elasticity"),"evidence_label":payload.get("demand_evidence","user_assumption")}]
+            "scenarios":[{"name":"保守","reference_units":float(payload.get("reference_units"))*0.7,"elasticity":float(payload.get("elasticity"))*1.3,"evidence_label":payload.get("demand_evidence","user_assumption")},{"name":"中性","reference_units":payload.get("reference_units"),"elasticity":payload.get("elasticity"),"evidence_label":payload.get("demand_evidence","user_assumption")},{"name":"乐观","reference_units":float(payload.get("reference_units"))*1.2,"elasticity":float(payload.get("elasticity"))*0.7,"evidence_label":payload.get("demand_evidence","user_assumption")}]
         })
     except (TypeError,ValueError) as exc:
         raise ValueError(str(exc))
