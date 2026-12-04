@@ -1313,7 +1313,6 @@ PricePilot不是单纯的成本加成计算器，也不是只根据竞品价格�
 10. Mazumdar, T., Raj, S. P., & Sinha, I. (2005). Reference Price Research: Review and Propositions. Journal of Marketing, 69(4), 84–102. [DOI](https://doi.org/10.1509/jmkg.2005.69.4.84)
 11. Xia, L., Monroe, K. B., & Cox, J. L. (2004). The Price is Unfair! A Conceptual Framework of Price Fairness Perceptions. Journal of Marketing, 68(4), 1–15. [DOI](https://doi.org/10.1509/jmkg.68.4.1.42733)
 12. Kalyanaram, G., & Winer, R. S. (2022). Behavioral response to price: Data-based insights and future research for retailing. Journal of Retailing, 98(1), 46–70. [DOI](https://doi.org/10.1016/j.jretai.2022.02.009)
-13. Prakash, D., & Spann, M. (2023). Dynamic pricing and reference price effects. Journal of Business Research. [DOI](https://doi.org/10.1016/j.jbusres.2022.11.0xx)（正式出版信息需以期刊页面核对）
 14. Vomberg, A., Homburg, C., & Sarantopoulos, P. (2025). Algorithmic pricing: Effects on consumer trust and price search. International Journal of Research in Marketing, 42(4), 1166–1186. [DOI](https://doi.org/10.1016/j.ijresmar.2024.10.006)
 15. Heidary, K., & Pluut, H. (2025). All is (not) fair in personalized pricing: antecedents and outcomes of consumer fairness perceptions. Journal of Revenue and Pricing Management, 24, 204–221. [DOI](https://doi.org/10.1057/s41272-024-00509-2)
 16. Oetzel, S., & Maiberger, T. (2026). How price sensitive is AI? Benchmarking LLM-generated willingness to pay in pricing analytics. Journal of Marketing Analytics. [DOI](https://doi.org/10.1057/s41270-026-00542-7)
