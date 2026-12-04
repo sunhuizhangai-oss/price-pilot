@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PricePilot V0.2｜服装零售定价决策</title>
+<style>
+:root{font-family:Inter,"Microsoft YaHei",sans-serif;color:#202b25;background:#f3f6f3;line-height:1.55}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1120px;margin:auto;padding:24px 16px 56px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:21px;font-weight:800;color:#174c37}.pill{font-size:12px;border-radius:20px;padding:5px 10px;background:#e1eee5;color:#256244}h1{font-size:30px;margin:18px 0 5px;color:#173f2f}.lead{color:#68766d;margin:0 0 22px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:white;border:1px solid #e1e8e2;border-radius:16px;padding:18px;box-shadow:0 5px 20px #1b392510;margin-bottom:16px}h2{font-size:18px;margin:0 0 12px}.muted{color:#718078;font-size:12px}.field{display:flex;flex-direction:column;gap:5px;margin:9px 0}label{font-size:13px;color:#59685f}input,textarea,select{font:inherit;border:1px solid #d6dfd8;border-radius:9px;padding:10px;background:white;width:100%}textarea{min-height:74px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:10px;padding:11px 15px;background:#176442;color:white;font-weight:700;cursor:pointer}.btn.alt{background:#edf3ee;color:#23583c}.btn:disabled{opacity:.5}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.status{font-size:12px;color:#66766d}.tier{border:1px solid #e3e9e4;border-radius:12px;padding:12px;margin:10px 0}.tier h3{font-size:14px;margin:0 0 8px}.result{display:none}.hero{background:#173f2f;color:white;border-radius:12px;padding:16px}.hero strong{font-size:28px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.metric{background:#f1f5f1;border-radius:10px;padding:10px}.metric b{display:block;font-size:18px}.metric span{font-size:11px;color:#6c796f}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #e8ede9;vertical-align:top}.alert{background:#fff8e9;border:1px solid #efdfbd;padding:11px;border-radius:10px;font-size:13px;white-space:pre-wrap;margin-top:10px}.out{white-space:pre-wrap;font-size:13px}.quote{border-left:3px solid #8eb59a;padding:8px 10px;background:#f6f8f6;margin:8px 0;font-size:13px}.section-tag{font-size:11px;color:#60736a;text-transform:uppercase;letter-spacing:.05em}
+@media(max-width:820px){.layout{grid-template-columns:1fr}}@media(max-width:520px){.row,.grid3{grid-template-columns:1fr}h1{font-size:25px}.card{padding:14px}}
+</style></head><body><main class="wrap">
+<header><div class="brand">◈ PricePilot 价有据</div><span class="pill">V0.2 · 服装零售决策版</span></header>
+<h1>新进一款衣服，AI 帮你研究怎么定价</h1>
+<p class="lead">先理解商品，再比较市场，最后分析价格带。没有真实需求证据时，不会编造价格弹性或销量预测。</p>
+<div class="layout">
+<div>
+<section class="card">
+<div class="section-tag">01 · 对话式商品录入</div><h2>先告诉我你进了什么货</h2>
+<div class="field"><label>老板描述（自然语言）</label><textarea id="message" placeholder="例如：我刚进了一款女式羽绒服，拿货价360元，进了20件，想知道怎么定价。"></textarea></div>
+<button class="btn" id="parse">理解商品并列出需要补充的问题</button><div class="alert" id="intakeOut" style="display:none"></div>
+</section>
+<section class="card">
+<div class="section-tag">02 · 商品事实档案</div><h2>商品信息与成本</h2>
+<div class="field"><label>商品名称 *</label><input id="name" value="女式羽绒服"></div>
+<div class="row"><div class="field"><label>品牌</label><input id="brand" placeholder="无品牌可留空"></div><div class="field"><label>款号 / SKU</label><input id="style" placeholder="吊牌或厂家款号"></div></div>
+<div class="row"><div class="field"><label>厂家 / 供应商</label><input id="supplier" placeholder="可留空"></div><div class="field"><label>品类</label><input id="category" value="羽绒服"></div></div>
+<div class="field"><label>商品属性（每行一项，注明证据）</label><textarea id="attrs" placeholder="面料：聚酯纤维（吊牌）&#10;填充物：白鸭绒（吊牌）&#10;含绒量：待核验&#10;充绒量：待核验&#10;工艺：待核验"></textarea></div>
+<div class="row"><div class="field"><label>单位进货成本（元）*</label><input id="cost" type="number" min="0" step=".01" value="360"></div><div class="field"><label>其他单位变动成本（元）</label><input id="other" type="number" min="0" step=".01" value="20"></div></div>
+<div class="row"><div class="field"><label>按售价收取的费率（%）</label><input id="fee" type="number" min="0" max="99" step=".1" value="0"></div><div class="field"><label>期间固定成本（元，可选）</label><input id="fixed" type="number" min="0" step=".01" value="0"></div></div>
+<div class="field"><label>哪些字段已经有凭证？</label><input id="verified" placeholder="例如：款号、吊牌面料成分、进货单价"></div>
+</section>
+<section class="card">
+<div class="section-tag">03 · 市场情报</div><h2>寻找线上同款与相似款</h2>
+<p class="muted">配置 OpenAI API 后可调用联网搜索。无 API 时可手工录入来源。搜索结果必须由商家核对，不自动认定为同款。</p>
+<button class="btn alt" id="search">AI联网研究公开市场信息</button><div id="marketOut" class="out"></div>
+<div class="field"><label>手工补充报价（每行：价格 | 类型 | 来源 | 链接 | 差异）</label><textarea id="quotes" placeholder="699 | exact | 品牌官方商城 | https://... | 款号一致&#10;529 | similar | 电商店铺 | https://... | 面料克重不同"></textarea></div>
+<button class="btn alt" id="quoteCheck">整理报价并区分同款/相似款</button><div id="quoteOut" class="out"></div>
+</section>
+</div>
+<div>
+<section class="card">
+<div class="section-tag">04 · 设计商品价格带</div><h2>不同品质和服务组合</h2>
+<p class="muted">价格层级必须存在真实商品或服务差异，不能只改名称和价格。</p>
+<div id="tiers">
+<div class="tier"><h3>基础款 / 入门方案</h3><div class="row"><div class="field"><label>售价（元）</label><input class="price" type="number" value="599"></div><div class="field"><label>单位成本（元）</label><input class="tiercost" type="number" value="360"></div></div><div class="field"><label>真实差异</label><input class="diff" value="基础面料与基础售后，具体属性待核验"></div></div>
+<div class="tier"><h3>品质款 / 主推方案</h3><div class="row"><div class="field"><label>售价（元）</label><input class="price" type="number" value="699"></div><div class="field"><label>单位成本（元）</label><input class="tiercost" type="number" value="410"></div></div><div class="field"><label>真实差异</label><input class="diff" value="面料或工艺升级，需提供凭证"></div></div>
+<div class="tier"><h3>精品款 / 高端方案</h3><div class="row"><div class="field"><label>售价（元）</label><input class="price" type="number" value="899"></div><div class="field"><label>单位成本（元）</label><input class="tiercost" type="number" value="520"></div></div><div class="field"><label>真实差异</label><input class="diff" value="更高品质材料及真实可交付的搭配服务"></div></div>
+</div>
+<div class="row"><div class="field"><label>经营目标</label><select id="objective"><option value="balanced">利润与需求权衡（展示Pareto方案）</option><option value="profit">单位贡献利润优先</option><option value="intent">调查购买意愿优先</option></select></div><div class="field"><label>按售价费率（%）</label><input id="fee2" type="number" value="0"></div></div>
+<button class="btn" id="analyze">计算价格带与非劣方案</button>
+</section>
+<section class="card">
+<div class="section-tag">05 · 消费者支付意愿验证</div><h2>不用老板猜价格弹性</h2>
+<p class="muted">可以先对匿名消费者做价格测试，记录每个价格下的样本人数和表示愿意购买的人数。陈述意愿不是实际成交率。</p>
+<div class="field"><label>目标测试人数 / 潜在触达人数（可选）</label><input id="exposure" type="number" min="1" placeholder="例如 100"></div>
+<div class="field"><label>调查记录（每行：层级编号 | 参与人数 | 表示愿意购买人数）</label><textarea id="survey" placeholder="1 | 30 | 12&#10;2 | 30 | 18&#10;3 | 30 | 8"></textarea></div>
+<p class="muted">层级编号按上方从1开始。调查方法建议使用Gabor-Granger逐价测试；后续再用真实成交数据校准。</p>
+</section>
+<section class="card result" id="result">
+<h2>商品价格带决策报告</h2><div id="report"></div>
+</section>
+</div></div>
+<p class="muted">V0.2 只生成建议，不会更改任何真实售价。市场搜索需配置 API；未接入时可用手工报价。商品属性必须有凭证，未知字段明确保留待核验。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+async function post(url,body){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||"请求失败");return d;}
+function product(){const attrs={};$("attrs").value.split(/\n/).filter(Boolean).forEach(line=>{const i=line.indexOf("：")>=0?line.indexOf("："):line.indexOf(":");if(i>0)attrs[line.slice(0,i).trim()]=line.slice(i+1).trim();});return {name:$("name").value,category:$("category").value,brand:$("brand").value,style_code:$("style").value,supplier:$("supplier").value,attributes:attrs,verified_fields:$("verified").value.split(/[，,、]/).filter(Boolean)};}
+$("parse").onclick=async()=>{try{const d=await post("/api/intake",{message:$("message").value});$("intakeOut").style.display="block";$("intakeOut").textContent=(d.ai_summary||"本地识别结果："+JSON.stringify(d.extracted))+"\n\n建议追问：\n"+d.missing_questions.join("\n")+(d.ai_used?"\n\n已调用模型："+d.model:"\n\n当前为规则识别模式。");if(d.extracted.unit_cost!=null)$("cost").value=d.extracted.unit_cost;}catch(e){$("intakeOut").style.display="block";$("intakeOut").textContent=e.message;}};
+$("search").onclick=async()=>{const out=$("marketOut");out.textContent="正在联网研究…";try{const d=await post("/api/market-research",{product:product()});out.textContent=d.available?(d.text+"\n\n来源：\n"+(d.citations||[]).map(x=>x.title+" "+x.url).join("\n")+"\n\n"+d.notice):d.message;}catch(e){out.textContent=e.message;}};
+$("quoteCheck").onclick=async()=>{try{const quotes=$("quotes").value.split(/\n/).filter(Boolean).map(line=>{const p=line.split("|").map(x=>x.trim());return {price:p[0],match_type:p[1]||"unverified",source:p[2]||"",url:p[3]||"",differences:p[4]||"",title:product().name,observed_at:new Date().toISOString()};});const d=await post("/api/quote-analysis",{quotes});$("quoteOut").textContent="同款价格统计："+JSON.stringify(d.exact_stats)+"\n相似款价格统计："+JSON.stringify(d.similar_stats)+"\n"+d.warning;}catch(e){$("quoteOut").textContent=e.message;}};
+$("analyze").onclick=async()=>{try{const tiers=[...document.querySelectorAll(".tier")].map((el,i)=>({tier_id:String(i+1),label:el.querySelector("h3").textContent,price:el.querySelector(".price").value,unit_cost:el.querySelector(".tiercost").value,other_cost:$("other").value,differences:el.querySelector(".diff").value}));const survey=$("survey").value.split(/\n/).filter(Boolean).map(line=>{const p=line.split("|").map(x=>x.trim());return {tier_id:p[0],respondents:p[1],purchase_intent:p[2]};});const d=await post("/api/price-ladder",{product:product(),tiers,survey,fee_rate_pct:$("fee2").value,fixed_cost_period:$("fixed").value,target_exposure:$("exposure").value||null,objective:$("objective").value});$("result").style.display="block";const money=n=>"¥"+Number(n).toFixed(2);$("report").innerHTML="<div class='alert'>目标："+d.objective+"；Pareto非劣方案："+d.pareto_tier_ids.join("、")+"。"+d.decision_reason+"</div><table><thead><tr><th>价格层级</th><th>售价</th><th>成本底线</th><th>单位贡献</th><th>贡献率</th><th>陈述购买意愿</th></tr></thead><tbody>"+d.tiers.map(t=>"<tr><td>"+t.label+"</td><td>"+money(t.price)+"</td><td>"+money(t.price_floor)+"</td><td>"+money(t.unit_contribution)+"</td><td>"+(t.contribution_margin_pct*100).toFixed(1)+"%</td><td>"+(t.stated_intent_rate==null?"暂无调查":(t.stated_intent_rate*100).toFixed(1)+"%")+"</td></tr>").join("")+"</tbody></table><div class='alert'>限制与提醒：\n"+d.limitations.join("\n")+"</div>";$("result").scrollIntoView({behavior:"smooth"});}catch(e){alert(e.message);}};
+</script></body></html>
