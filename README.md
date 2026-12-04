@@ -8,6 +8,7 @@ PricePilot 是面向小微企业经营者与初创创业者的 AI 定价决策�
 
 - [数学模型规格书](docs/MATHEMATICAL_MODEL_SPEC.md)
 - [计算引擎API契约](docs/ENGINE_API.md)
+- [计算引擎集成任务书](docs/ENGINE_IMPLEMENTATION_TASKS.md)
 - [Python计算引擎源码](backend/pricing_engine/engine.py)
 - [计算引擎单元测试](tests/test_pricing_engine.py)
 - [新品冷启动模拟示例](examples/cold_start_demo.py)
