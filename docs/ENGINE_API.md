@@ -19,6 +19,7 @@ This contract defines the first deterministic engine interface. The reference im
 | optimize_prices | costs, scenarios, price grid, constraints, objective and selection rule | recommendation and full candidate comparison |
 | bayesian_update_demand_grid | price observations, reference price, q0 grid, elasticity grid | posterior parameter grid and credible intervals |
 | predict_from_posterior | posterior, candidate price, exposure, optional inventory | posterior predictive demand and sales |
+| dynamic_price_action | current price, proposed price, costs, constraints | raise/lower/hold classification with mandatory human approval |
 
 ## 3. Data classes
 
