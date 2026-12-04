@@ -4,6 +4,15 @@
 
 PricePilot 是面向小微企业经营者与初创创业者的 AI 定价决策助手。项目重点解决新品缺少历史销售数据时的冷启动定价问题，并在商品上市后结合真实经营反馈持续优化价格。
 
+## Research knowledge base
+
+- [Interdisciplinary pricing theory and AI implementation](docs/PRICING_THEORY.md)
+- [Research 01 — WTP and new-product cold-start pricing](docs/RESEARCH_01_WTP_COLD_START.md)
+- [Research 02 — Price elasticity and causal machine learning](docs/RESEARCH_02_PRICE_ELASTICITY_CAUSAL_ML.md)
+- [Research 03 — Dynamic pricing and online learning](docs/RESEARCH_03_DYNAMIC_PRICING_ONLINE_LEARNING.md)
+
+These documents are research and product-design references, not evidence that PricePilot has already implemented or validated the described models. See each document for assumptions, evidence limitations, and implementation priorities.
+
 ## 当前项目阶段
 
 - 阶段：48 小时黑客马拉松 MVP
