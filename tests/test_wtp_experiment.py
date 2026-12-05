@@ -1,6 +1,6 @@
 import tempfile, unittest
 from pathlib import Path
-from backend.wtp_experiment import create_experiment, assign_price, submit_response, analyze_experiment
+from backend.wtp_experiment import create_experiment, assign_price, submit_response, analyze_experiment, suggest_test_prices
 from backend.merchant_evidence import normalize_evidence
 
 class WTPExperimentTests(unittest.TestCase):
@@ -19,12 +19,17 @@ class WTPExperimentTests(unittest.TestCase):
         self.assertTrue(all(x["owner_adjusted_intent_rate"] is not None for x in out["price_groups"]))
     def test_duplicate_response_rejected(self):
         a=assign_price(self.exp["experiment_id"],self.db)
-        submit_response(self.exp["experiment_id"],"same",a["assigned_price"],True,db_path=self.db)
+        submit_response(self.exp["experiment_id"],a["respondent_id"],a["assigned_price"],True,db_path=self.db)
         with self.assertRaises(ValueError):
-            submit_response(self.exp["experiment_id"],"same",a["assigned_price"],True,db_path=self.db)
+            submit_response(self.exp["experiment_id"],a["respondent_id"],a["assigned_price"],True,db_path=self.db)
     def test_bad_price_rejected(self):
         with self.assertRaises(ValueError):
             submit_response(self.exp["experiment_id"],"x",999,True,db_path=self.db)
+
+    def test_suggested_prices_respect_cost_floor(self):
+        out=suggest_test_prices(85,2,0.02,199,189)
+        self.assertGreaterEqual(min(out["candidate_prices"]),out["price_floor"])
+        self.assertEqual(len(out["candidate_prices"]),3)
 
 class EvidenceTests(unittest.TestCase):
     def test_preserves_provenance_and_match_types(self):
