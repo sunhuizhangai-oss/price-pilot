@@ -48,6 +48,10 @@ These documents are research and product-design references, not evidence that Pr
 
 新增商户证据标准化接口、三价格随机调查、匿名回答、Wilson 95%区间和店主独立经验调整。详见 [V1.1接入与实验说明](docs/V1.1_MERCHANT_INTAKE_WTP_EXPERIMENT.md)。启动 Agent 后访问 `/survey-admin`。该实验测量陈述购买意愿，不代表真实成交率。
 
+## 需求模型统一注册表与HCMP交叉价格弹性
+
+参见 [统一需求模型注册表](docs/HCMP_DEMAND_MODEL_REGISTRY_V1.md)。HCMP新增从分群MNL效用参数计算当前价格点的自身价格弹性和交叉价格弹性，支持由拟合后的分群MNL参数推导弹性，并通过 `/api/hcmp/elasticities` 与 `/api/hcmp/elasticities-from-fit` 暴露。
+
 ## 需求估计与价格弹性（V1.1开发分支）
 
 新增 [多源证据需求估计引擎规格](docs/HCMP_2_DEMAND_ESTIMATION_V1.md) 与 `backend/demand_estimation.py`：支持从本店实际成交价/销量数据估计观察性价格弹性，控制商品固定效应、曝光和促销，排除售罄截断样本；分开保留可比商品与店主判断，不自动混合。还可将有来源的弹性转成不同价格的销量/贡献利润情景。挂牌价本身不能识别价格弹性，属性只能用于匹配和先验，不能直接推出真实弹性。
