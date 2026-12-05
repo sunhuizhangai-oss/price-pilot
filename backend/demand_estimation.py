@@ -45,8 +45,11 @@ def _ols(x, y):
 
 def estimate_price_elasticity(observations: list[dict], min_rows: int=12) -> dict:
     if not isinstance(observations,list): raise ValueError("observations必须是列表")
-    grouped=defaultdict(list); excluded={"stockout":0,"invalid":0}
+    grouped=defaultdict(list); excluded={"stockout":0,"invalid":0,"simulated":0}
     for r in observations:
+        if isinstance(r,dict) and r.get("is_simulated"):
+            excluded["simulated"]+=1
+            continue
         try:
             p=float(r["actual_price"]); q=float(r["units_sold"])
             exposure=float(r.get("exposure",1) or 1)
