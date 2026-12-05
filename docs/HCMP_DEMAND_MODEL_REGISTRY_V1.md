@@ -36,6 +36,12 @@
 聚合弹性：
 `e_{jk}=p_k/Q_j \cdot \sum_s M_s \partial P_{sj}/\partial p_k`
 
+新增证据路由：
+- `backend/demand_router.py::assess_demand_evidence`
+- API `POST /api/demand/assess`
+- 根据本店销量、可比商品销量、竞品挂牌价、调查、店主判断和MNL拟合结果，识别哪些模型可以使用、哪些只能做价格带参考、哪些数据不足。
+- 不同来源分别输出，不自动平均。
+
 新增代码：
 - `backend/hcmp/model.py::price_elasticity_matrix`
 - `backend/hcmp/service.py::calculate_price_elasticities`
@@ -87,4 +93,4 @@
 因果效果：只有随机试验或可信准实验识别设计才报告因果价格效果。
 
 ## 近期边界
-当前版本新增MNL局部自身/交叉弹性公式和接口；尚未完成完整模型路由器、DML训练流水线、模型校准、自动化留出评估和真实交易数据接入。不能宣称上述全部能力已上线。
+当前版本已新增基础证据路由和MNL局部自身/交叉弹性接口；尚未完成DML训练流水线、完整模型校准、自动化留出评估和真实交易数据接入。不能宣称上述全部能力已上线。
