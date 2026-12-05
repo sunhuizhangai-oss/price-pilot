@@ -10,6 +10,10 @@ button{width:100%;padding:14px;border:0;border-radius:10px;margin:7px 0;font-siz
 </style><main>
 <h1>帮我们做一个小调查</h1><p id="product">正在加载商品信息…</p>
 <div class="price" id="price">—</div><p>如果这件商品以这个价格出售，您现在有购买意愿吗？请按真实想法选择，没有购买义务。</p>
+<label for="segment" class="muted">选填：您购买这类商品时最看重什么？</label>
+<select id="segment" style="width:100%;padding:10px;border:1px solid #d7e0d8;border-radius:9px;margin:6px 0 12px">
+<option value="未分类">暂不选择</option><option value="价格优先">价格</option><option value="品质优先">品质和材质</option><option value="款式优先">款式和设计</option><option value="品牌服务优先">品牌和售后服务</option>
+</select>
 <button class="yes" id="yes">愿意购买</button><button class="no" id="no">暂时不会购买</button>
 <p class="muted">本调查仅用于了解商品定价接受度，不收集姓名、电话等身份信息。调查结果为购买意愿，不代表实际成交。</p>
 <div id="done"></div></main>
@@ -18,6 +22,6 @@ const id=new URLSearchParams(location.search).get("experiment_id");
 let assigned=null;
 async function call(path,data){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error||"请求失败");return j}
 (async()=>{try{if(!id)throw Error("调查链接缺少编号");assigned=await call("/api/survey/assign",{experiment_id:id});document.getElementById("product").textContent="商品："+assigned.product.name;document.getElementById("price").textContent="¥"+Number(assigned.assigned_price).toFixed(2)}catch(e){document.getElementById("product").textContent=e.message}})();
-async function answer(value){try{if(!assigned)throw Error("调查尚未加载");await call("/api/survey/respond",{experiment_id:id,respondent_id:assigned.respondent_id,assigned_price:assigned.assigned_price,would_buy:value});document.getElementById("done").textContent="感谢参与，回答已提交。";document.getElementById("yes").disabled=true;document.getElementById("no").disabled=true}catch(e){document.getElementById("done").textContent=e.message}}
+async function answer(value){try{if(!assigned)throw Error("调查尚未加载");await call("/api/survey/respond",{experiment_id:id,respondent_id:assigned.respondent_id,assigned_price:assigned.assigned_price,would_buy:value,segment_label:document.getElementById("segment").value});document.getElementById("done").textContent="感谢参与，回答已提交。";document.getElementById("yes").disabled=true;document.getElementById("no").disabled=true}catch(e){document.getElementById("done").textContent=e.message}}
 document.getElementById("yes").onclick=()=>answer(true);document.getElementById("no").onclick=()=>answer(false);
 </script></html>
