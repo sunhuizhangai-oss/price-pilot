@@ -84,7 +84,7 @@ $("calculate").onclick=async()=>{
   });
   const be=await post("/api/finance/break-even",{accounting,average_selling_price:num("price"),monthly_sales_revenue:num("revenue")});
   const inv=await post("/api/finance/initial-investment",{renovation:num("renovation"),transfer_fee_nonrecoverable:num("transfer"),fixtures:num("equipment"),opening_setup:num("opening"),refundable_deposit:num("deposit"),opening_inventory_working_capital:num("inventory")});
-  const recovery=await post("/api/finance/portfolio-break-even",{accounting,product_mix:[{revenue_share:1,contribution_margin_ratio:be.contribution_margin_ratio||0}],monthly_actual_revenue:num("revenue"),initial_investment:inv.initial_cash_investment,recoverable_terminal_value:num("terminal"),lease_months_remaining:num("lease")});
+  const recovery=be.status==="calculated"?await post("/api/finance/portfolio-break-even",{accounting,product_mix:[{revenue_share:1,contribution_margin_ratio:be.contribution_margin_ratio}],monthly_actual_revenue:num("revenue"),initial_investment:inv.initial_cash_investment,recoverable_terminal_value:Math.min(num("terminal"),inv.initial_cash_investment),lease_months_remaining:num("lease")}):{investment_recovery_monthly_sales_target:null,notice:"当前售价下没有正的单位贡献，无法计算投资回收销售目标。"};
   const fmt=x=>"¥"+Number(x).toLocaleString("zh-CN",{maximumFractionDigits:0});
   const items=[
    ["初始现金投入",fmt(inv.initial_cash_investment)],
@@ -92,8 +92,8 @@ $("calculate").onclick=async()=>{
    ["老板劳动机会成本",fmt(accounting.owner_labor_opportunity_cost)],
    ["每月经济固定成本",fmt(accounting.monthly_economic_fixed_cost)],
    ["现金保本销售额",fmt(be.cash_break_even_monthly_sales)],
-   ["经济保本销售额",fmt(be.economic_break_even_monthly_sales)],
-   ["投资回收目标月销售额",fmt(recovery.investment_recovery_monthly_sales_target||0)],
+   ["经济保本销售额",be.status==="calculated"?fmt(be.economic_break_even_monthly_sales):"无法保本"],
+   ["投资回收目标月销售额",recovery.investment_recovery_monthly_sales_target==null?"无法计算":fmt(recovery.investment_recovery_monthly_sales_target)],
    ["当前现金安全边际",be.cash_safety_margin==null?"暂无":(be.cash_safety_margin*100).toFixed(1)+"%"]
   ];
   $("metrics").innerHTML=items.map(x=>'<div class="metric"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("");
