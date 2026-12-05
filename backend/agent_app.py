@@ -8,6 +8,9 @@ from backend.agent_orchestrator import handle_message
 
 ROOT=Path(__file__).resolve().parent.parent
 HTML=ROOT/"frontend"/"ui-v1.html"
+SURVEY_HTML=ROOT/"frontend"/"survey.html"
+from backend.wtp_experiment import create_experiment, assign_price, submit_response, analyze_experiment
+from backend.merchant_evidence import normalize_evidence
 
 
 # Backward-compatible deterministic API retained for V0.1 callers and tests.
@@ -51,7 +54,12 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/favicon.ico":
             self.send_response(204);self.end_headers();return
         if path=="/api/health":
-            return self.send_json(200,{"ok":True,"version":"ui-v1.0-agent-alpha","mode":"deterministic-agent-with-simulated-demand"})
+            return self.send_json(200,{"ok":True,"version":"ui-v1.1-survey-alpha","mode":"agent-with-merchant-evidence-and-stated-preference-experiment"})
+        if path=="/survey":
+            try: raw=SURVEY_HTML.read_bytes()
+            except FileNotFoundError:return self.send_json(500,{"error":"frontend/survey.html not found"})
+            self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8")
+            self.send_header("Content-Length",str(len(raw)));self.end_headers();self.wfile.write(raw);return
         if path in ("/","/index.html","/agent.html","/ui-v1.html"):path="/ui-v1.html"
         if path=="/ui-v1.html":
             try:raw=HTML.read_bytes()
@@ -60,13 +68,22 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length",str(len(raw)));self.end_headers();self.wfile.write(raw);return
         return self.send_json(404,{"error":"Not found"})
     def do_POST(self):
-        if urlsplit(self.path).path!="/api/agent/message":return self.send_json(404,{"error":"Not found"})
+        routes={
+            "/api/agent/message":lambda p:handle_message(p.get("session_id"),p.get("message",""),p.get("action","message"),p.get("extra")),
+            "/api/evidence/normalize":lambda p:normalize_evidence(p),
+            "/api/survey/create":lambda p:create_experiment(p.get("product") or {},p.get("prices") or []),
+            "/api/survey/assign":lambda p:assign_price(p.get("experiment_id","")),
+            "/api/survey/respond":lambda p:submit_response(p.get("experiment_id",""),p.get("respondent_id",""),p.get("assigned_price"),p.get("would_buy"),p.get("segment_label","未分类")),
+            "/api/survey/analyze":lambda p:analyze_experiment(p.get("experiment_id",""),p.get("owner_adjustment",0),p.get("reachable_customers"))
+        }
+        route=urlsplit(self.path).path
+        fn=routes.get(route)
+        if not fn:return self.send_json(404,{"error":"Not found"})
         try:
             size=int(self.headers.get("Content-Length","0"))
-            if size<=0 or size>64*1024:raise ValueError("请求为空或超过64KB")
+            if size<=0 or size>128*1024:raise ValueError("请求为空或超过128KB")
             p=json.loads(self.rfile.read(size))
-            result=handle_message(p.get("session_id"),p.get("message",""),p.get("action","message"),p.get("extra"))
-            return self.send_json(200,result)
+            return self.send_json(200,fn(p))
         except Exception as exc:return self.send_json(400,{"error":str(exc)})
     def log_message(self,fmt,*args):print("[PricePilot Agent]",fmt%args)
 
