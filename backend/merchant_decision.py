@@ -56,12 +56,31 @@ def optimize_imported_garment(import_id: str, candidate_prices_yuan: list[float]
           attributes={f"anchor_{oid}":1.0},is_own=False,
           evidence_label="external_observation"))
     segments=[]
+    segment_evidence=[]
+    all_market_opportunities_observed=True
     for index,g in enumerate(groups):
         own=float(g.get("own",0)); outside=float(g.get("outside",0)); half=float(g.get("half",0))
         if own<0 or outside<=0 or half<=0: raise ValueError(f"第{index+1}组客群的选择次数或加价幅度无效")
         counts=g.get("counts") or {}
-        opportunities=own+outside+sum(max(0,float(counts.get(oid,0))) for oid in offer_map)
-        if opportunities<=0: continue
+        choice_sample_size=own+outside+sum(max(0,float(counts.get(oid,0))) for oid in offer_map)
+        if choice_sample_size<=0: continue
+        raw_opportunities=g.get("market_opportunities")
+        if raw_opportunities is None:
+            raw_opportunities=(config.get("market_opportunities_by_group") or {}).get(str(g.get("name") or ""))
+        if raw_opportunities is None:
+            raw_opportunities=config.get("market_opportunities")
+        if raw_opportunities is None:
+            opportunities=1.0
+            all_market_opportunities_observed=False
+            volume_basis="normalized_one_opportunity_index"
+        else:
+            opportunities=float(raw_opportunities)
+            if not isfinite(opportunities) or opportunities<=0:
+                raise ValueError(f"第{index+1}组的真实市场机会数必须为正数")
+            volume_basis="merchant_reported_market_opportunities"
+        segment_evidence.append({"segment_id":str(g.get("name") or f"merchant_segment_{index+1}"),
+          "choice_sample_size":choice_sample_size,"market_opportunities":opportunities,
+          "market_opportunities_basis":volume_basis})
         lam=log(2.0)/(half/100.0) # half is cents; convert to yuan
         weights={}
         for oid,row in offer_map.items():
@@ -75,11 +94,13 @@ def optimize_imported_garment(import_id: str, candidate_prices_yuan: list[float]
           attribute_weights=weights,intercept=0.0,
           evidence_label="merchant_stated_choice_assumption"))
     if not segments: raise ValueError("没有有效的消费者客群假设")
+    if not all_market_opportunities_observed and fixed_period_cost:
+        raise ValueError("未提供真实市场机会数时不能将期间固定成本摊入标准化情景利润")
     own=ProductAlternative(
       product_id=str(product.get("product_id") or product.get("name")),
       price=float(reference_cents)/100.0,
       attributes={"anchor_own":1.0},is_own=True,
-      unit_variable_cost=unit_cost,fee_rate=fee_rate,inventory=stock,
+      unit_variable_cost=unit_cost,fee_rate=fee_rate,inventory=stock if all_market_opportunities_observed else None,
       evidence_label="merchant_confirmed_cost")
     prices=sorted({round(float(p),2) for p in candidate_prices_yuan
       if isfinite(float(p)) and float(p)>unit_cost/(1-fee_rate)})
@@ -97,6 +118,10 @@ def optimize_imported_garment(import_id: str, candidate_prices_yuan: list[float]
       "status":"evaluated","product":product["name"],
       "candidate_prices_yuan":prices,"unit_variable_cost_yuan":unit_cost,
       "fee_rate":fee_rate,"inventory":stock,
+      "segment_market_opportunities":segment_evidence,
+      "absolute_sales_forecast_valid":all_market_opportunities_observed,
+      "volume_basis":"merchant_reported_market_opportunities" if all_market_opportunities_observed else "normalized_per_one_market_opportunity_index",
+      "volume_warning":None if all_market_opportunities_observed else "店主选择次数仅用于估计选择比例，不是市场规模。当前没有真实客流/品类购买机会数，销量和贡献利润仅为每1个标准化机会的指数，不能解读为实际件数或门店总利润。",
       "evidence_label":"merchant_stated_choice_assumption",
       "demand_evidence":"客群选择次数和价格敏感度来自店主在李书赫应用中的手动假设；不是消费者调查或真实销量估计。",
       "limitations":result.get("limitations",[])+[
