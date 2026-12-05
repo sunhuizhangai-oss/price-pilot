@@ -4,7 +4,7 @@ from backend.merchant_demand_learning import estimate_trial_learning_elasticity,
 class MerchantTrialElasticityTests(unittest.TestCase):
     def study(self, include_two_periods=True):
         prices=[10000,11000,12000]
-        return {"groups":[{"store":"甲店","label":"工作日晚间","sku":"sku-1","levels":[
+        return {"money_unit":"fen","groups":[{"store":"甲店","label":"工作日晚间","sku":"sku-1","levels":[
           {"price":p,"n":3 if include_two_periods else 1,"meanUnits":100*(p/10000)**-1.5,
            "from":"2026-11-01","to":"2026-11-03"} for p in prices]}]}
     def test_recovers_descriptive_log_log_elasticity(self):
@@ -30,10 +30,10 @@ class MerchantTrialElasticityTests(unittest.TestCase):
         self.assertEqual(out["groups"][0]["excluded"]["zero_mean_sales"],1)
         self.assertEqual(out["status"],"insufficient_data")
     def test_forecasts_and_recommends_only_inside_observed_price_range(self):
-        out=forecast_trial_price_scenarios(self.study(),50,0,[9000,10000,11000,12000,13000])
+        out=forecast_trial_price_scenarios(self.study(),50,0,[90,100,110,120,130])
         g=out["groups"][0]
         self.assertAlmostEqual(g["elasticity"],-1.5,places=8)
-        self.assertEqual(g["recommended_price"],12000)
-        self.assertTrue(next(x for x in g["candidate_scenarios"] if x["price"]==9000)["extrapolation"])
-        self.assertFalse(next(x for x in g["candidate_scenarios"] if x["price"]==11000)["extrapolation"])
+        self.assertEqual(g["recommended_price"],120)
+        self.assertTrue(next(x for x in g["candidate_scenarios"] if x["price"]==90)["extrapolation"])
+        self.assertFalse(next(x for x in g["candidate_scenarios"] if x["price"]==110)["extrapolation"])
 if __name__=="__main__":unittest.main()
