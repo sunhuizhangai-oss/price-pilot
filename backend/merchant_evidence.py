@@ -1,6 +1,8 @@
 """Validation adapter for normalized merchant evidence imported from the Li Shuhe app."""
 from __future__ import annotations
 from datetime import datetime, timezone
+from pathlib import Path
+import json, sqlite3, uuid
 from typing import Any
 
 ALLOWED_STATUS={"user_input","ocr_unverified","user_confirmed","external_observation","simulated"}
@@ -48,6 +50,8 @@ def normalize_evidence(payload: dict) -> dict:
           "specification":row.get("specification") or {},"match_type":match,
           "match_reason":_text(row.get("match_reason"),1000),"observed_at":row.get("observed_at"),
           "price_type":row.get("price_type","listed"),"is_simulated":bool(row.get("is_simulated",simulated))})
+    exact_prices=[float(q["listed_price"]) for q in quotes if q.get("match_type")=="exact" and q.get("listed_price") is not None and q.get("currency")=="CNY"]
+    exact_market_reference=sorted(exact_prices)[(len(exact_prices)-1)//2] if exact_prices else None
     return {"product":{"product_id":_text(product.get("product_id") or product.get("id"),100),
       "name":name,"category":_text(product.get("category"),80),"brand":_text(product.get("brand"),100),
       "style_code":_text(product.get("style_code") or product.get("sku"),100),
@@ -55,4 +59,23 @@ def normalize_evidence(payload: dict) -> dict:
       "is_simulated":simulated,"data_source":_text(product.get("data_source"),60)},
       "attribute_evidence":clean_attrs,"cost_records":costs,"market_quotes":quotes,
       "imported_at":datetime.now(timezone.utc).isoformat(),
+      "exact_market_reference":exact_market_reference,
       "notice":"OCR字段未经用户确认前不得作为已核验事实；市场挂牌价不等于成交价；同款与相似款分开使用。"}
+
+def save_evidence(normalized: dict, db_path=None) -> dict:
+    path=Path(db_path or (Path(__file__).resolve().parent.parent/"private"/"merchant_evidence.sqlite3"))
+    path.parent.mkdir(parents=True,exist_ok=True)
+    import_id=uuid.uuid4().hex
+    with sqlite3.connect(path) as c:
+        c.execute("""CREATE TABLE IF NOT EXISTS evidence_imports(
+          import_id TEXT PRIMARY KEY, product_id TEXT, product_name TEXT NOT NULL,
+          evidence_json TEXT NOT NULL, imported_at TEXT NOT NULL)""")
+        c.execute("INSERT INTO evidence_imports VALUES(?,?,?,?,?)",
+          (import_id,normalized["product"].get("product_id"),normalized["product"]["name"],
+           json.dumps(normalized,ensure_ascii=False),normalized["imported_at"]))
+    return {"import_id":import_id,"product":normalized["product"],
+      "attribute_evidence_count":len(normalized["attribute_evidence"]),
+      "cost_record_count":len(normalized["cost_records"]),
+      "market_quote_count":len(normalized["market_quotes"]),
+      "exact_market_reference":normalized.get("exact_market_reference"),
+      "notice":normalized["notice"]}
