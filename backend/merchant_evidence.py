@@ -99,7 +99,10 @@ def normalize_evidence(payload: dict) -> dict:
     exact_market_reference=sorted(exact_prices)[(len(exact_prices)-1)//2] if exact_prices else None
     return {"product":{"product_id":_text(product.get("product_id") or product.get("id"),100),
       "name":name,"category":_text(product.get("category"),80),"brand":_text(product.get("brand"),100),
-      "style_code":_text(product.get("style_code") or product.get("sku"),100),
+      "style_code":_text(product.get("style_code") or product.get("store_sku") or product.get("sku"),100),
+      "store_sku":_text(product.get("store_sku"),100),
+      "intake":_text(product.get("intake"),2000),
+      "stated_unit_variable_cost":product.get("stated_unit_variable_cost_yuan"),
       "supplier":_text(product.get("supplier"),120),
       "specifications":product.get("specifications"),"attributes":attrs,
       "identity_source":product.get("identity_source"),"photo_sources":product.get("photo_sources") or [],
