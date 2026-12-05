@@ -44,6 +44,10 @@ python examples/cold_start_demo.py
 
 These documents are research and product-design references, not evidence that PricePilot has already implemented or validated the described models. See each document for assumptions, evidence limitations, and implementation priorities.
 
+## 李书赫商品应用接入与实测试卖弹性
+
+主仓库直接读取李书赫原生导出的 `demand_learning`：该数据由其 `web/demand.js` 从同店、同SKU、同试卖时段的完整可比销售期中筛选得到。新增 `backend/merchant_demand_learning.py`，估计观察性log-log价格弹性，并在已观察价格范围内计算不同售价的单品销量和贡献情景。该弹性不是随机实验因果效应，聚合导出不提供标准误/置信区间；不同门店、SKU和时段不自动合并。
+
 ## 李书赫商品应用接入与HCMP统一计算
 
 主仓库可导入李书赫 `web/garment.js::exportData` 的原生JSON，保留商品、采购成本、竞品报价、试卖计划和实际销售记录。可通过 `POST /api/evidence/price-portfolio` 将其店主客群选择假设映射到Python HCMP，输出价格组合、Pareto方案和模型隐含自身/交叉弹性；假设证据会明确标注，不冒充实证需求。
@@ -61,6 +65,10 @@ These documents are research and product-design references, not evidence that Pr
 ## 需求估计与价格弹性（V1.1开发分支）
 
 新增 [多源证据需求估计引擎规格](docs/HCMP_2_DEMAND_ESTIMATION_V1.md) 与 `backend/demand_estimation.py`：支持从本店实际成交价/销量数据估计观察性价格弹性，控制商品固定效应、曝光和促销，排除售罄截断样本；分开保留可比商品与店主判断，不自动混合。还可将有来源的弹性转成不同价格的销量/贡献利润情景。挂牌价本身不能识别价格弹性，属性只能用于匹配和先验，不能直接推出真实弹性。
+
+## 整合重审与验收计划
+
+参见 [整合根因分析与分阶段验收计划](docs/INTEGRATION_RESCOPING_AND_ACCEPTANCE_PLAN.md)。当前已将原生试卖学习数据接入需求证据路由；MNL多商品交叉弹性仍需真实消费者选择数据，店主手动竞争情景仅作为假设模拟。
 
 ## 当前项目阶段
 
