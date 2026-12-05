@@ -51,6 +51,8 @@ def calculate_cost_accounting(data: dict) -> dict:
       "purchase":_nonnegative(variable,"purchase"),
       "packaging":_nonnegative(variable,"packaging"),
       "freight":_nonnegative(variable,"freight"),
+      "expected_markdown_loss":_nonnegative(variable,"expected_markdown_loss"),
+      "expected_return_loss":_nonnegative(variable,"expected_return_loss"),
       "other":_nonnegative(variable,"other"),
     }
     unit_variable_total=sum(unit_variable.values())
