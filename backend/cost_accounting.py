@@ -194,7 +194,8 @@ def calculate_product_portfolio(accounting: dict, products: list[dict],
     if not isinstance(products,list) or not products:
         raise ValueError("请至少录入一件商品")
     rows=[]; revenue_total=0.0; share_total=0.0
-    revenue_mode=all(x.get("monthly_revenue") is not None for x in products)
+    revenue_mode=(all(x.get("monthly_revenue") is not None for x in products)
+      and sum(float(x.get("monthly_revenue") or 0) for x in products)>0)
     for index,p in enumerate(products):
         name=str(p.get("name") or f"商品{index+1}").strip()
         price=float(p.get("average_selling_price",0))
