@@ -44,15 +44,21 @@ class EvidenceTests(unittest.TestCase):
           "Product":{"id":"sku-1","name":"女式针织衫","brand":"品牌A",
             "style_code":"K01","purchase_quantity":20,
             "purchase_per_piece_yuan":85,"other_variable_cost_per_piece_yuan":3,
+            "stated_unit_variable_cost_yuan":90,"store_sku":"store-01","intake":"店主确认总变动成本90元",
             "fee_rate_pct":2,"attributes":{"material":"羊毛"}},
           "MarketQuote":[{"id":"q1","source":"店铺A","url":"https://example.com/a",
             "match_type":"exact","listing_price_yuan":199,"member_price_yuan":179,
-            "shipping_yuan":0,"differences_or_evidence":"同款","observed_at":"2026-12-05"}],
+            "shipping_yuan":0,"differences_or_evidence":"同款","observed_at":"2026-12-05",
+            "excerpt":"女式针织衫普通单买价199元"}],
           "SalesObservation":[{"product_id":"sku-1","date":"2026-12-01","units":4,
             "actual_unit_price_yuan":189,"net_revenue_yuan":756,
             "variable_cost_total_yuan":352,"source":"POS"}],
           "TrialPlan":{"adopted_price_yuan":189}})
         self.assertEqual(out["product"]["product_id"],"sku-1")
+        self.assertEqual(out["product"]["store_sku"],"store-01")
+        self.assertEqual(out["product"]["stated_unit_variable_cost"],90)
+        self.assertEqual(out["market_quotes"][0]["source_name"],"店铺A")
+        self.assertIn("普通单买价",out["market_quotes"][0]["excerpt"])
         self.assertEqual(out["cost_records"][0]["unit_purchase_cost"],85)
         self.assertEqual(out["cost_records"][0]["other_variable_cost_per_unit"],3)
         self.assertEqual(out["market_quotes"][0]["listed_price"],199)
