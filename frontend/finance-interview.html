@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PricePilot｜门店经营财务诊断</title>
+<style>
+:root{font-family:Inter,"Microsoft YaHei",system-ui,sans-serif;color:#1d2939;background:#f5f7fa}
+*{box-sizing:border-box}body{margin:0}header{background:#12233f;color:white;padding:24px max(20px,calc((100vw - 1050px)/2))}
+header h1{margin:0 0 6px;font-size:25px}header p{margin:0;color:#cbd5e1;font-size:14px}
+main{max-width:1050px;margin:24px auto;padding:0 18px 60px}.intro{background:#eaf2ff;border:1px solid #c9dcff;border-radius:14px;padding:16px 18px;margin-bottom:18px;line-height:1.65}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{background:white;border:1px solid #e4e7ec;border-radius:14px;padding:18px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 12px}.sub{font-size:13px;color:#667085;line-height:1.55;margin:-4px 0 14px}
+label{display:block;font-size:13px;color:#475467;margin:10px 0 5px}input,select{width:100%;padding:10px 11px;border:1px solid #d0d5dd;border-radius:8px;font:inherit;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:9px;padding:11px 16px;background:#1769d2;color:#fff;font-weight:650;cursor:pointer}.btn.secondary{background:#e8eef7;color:#17365f}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.out{white-space:pre-wrap;background:#f8fafc;border:1px solid #e4e7ec;border-radius:10px;padding:13px;margin-top:12px;line-height:1.6;font-size:14px;min-height:30px}
+.result-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.metric{background:#f8fafc;border-radius:10px;padding:13px}.metric small{display:block;color:#667085}.metric strong{display:block;font-size:22px;margin-top:4px}
+.warn{color:#9a6700;background:#fffaeb;border:1px solid #fedf89;border-radius:9px;padding:10px;font-size:13px;margin-top:12px}
+@media(max-width:700px){.grid,.row{grid-template-columns:1fr}.result-grid{grid-template-columns:1fr 1fr}}
+</style></head>
+<body><header><h1>PricePilot 门店经营财务诊断</h1><p>先算清成本、经营盈亏和投资回收，再进入商品定价。</p></header>
+<main>
+<div class="intro"><b>我们会像经营顾问一样逐步了解你的店。</b><br>你不需要懂财务术语，按实际情况填写即可。老板自身劳动价值由你自己估计；本版本不计算贷款利息、库存资金利息或其他资本成本。未知的数据可以先留空，但关键口径不会被系统擅自补造。</div>
+<section class="card"><h2>1. 你的劳动投入</h2><p class="sub">如果你不在店里工作，出去工作大概能赚多少钱？这部分只用于经济利润分析，不会伪装成实际现金支出。</p>
+<label>你希望怎样填写？</label><select id="ownerMode"><option value="monthly_opportunity_cost">我直接填写每月机会成本</option><option value="hourly">按每天工时和替代时薪估算</option><option value="exclude">我暂时不计入自己的劳动成本</option></select>
+<div id="ownerMonthly"><label>你估计自己每月可以赚多少钱（元）</label><input id="ownerCost" type="number" min="0" placeholder="例如 6000"></div>
+<div id="ownerHourly" hidden><div class="row"><div><label>每天工作小时</label><input id="ownerHours" type="number" min="0" value="8"></div><div><label>每月工作天数</label><input id="ownerDays" type="number" min="0" value="26"></div></div><label>你认为合理的替代时薪（元/小时）</label><input id="ownerWage" type="number" min="0" placeholder="由你自己判断"></div>
+</section>
+<section class="card"><h2>2. 每个月固定经营支出</h2><p class="sub">填写实际每月支出的金额。没有的项目填0。</p>
+<div class="grid">
+<div><label>房租（元/月）</label><input id="rent" type="number" min="0" value="0"></div>
+<div><label>员工工资及福利（元/月）</label><input id="wages" type="number" min="0" value="0"></div>
+<div><label>水电物业固定部分（元/月）</label><input id="utilities" type="number" min="0" value="0"></div>
+<div><label>营销费用（元/月）</label><input id="marketing" type="number" min="0" value="0"></div>
+<div><label>维修维护（元/月）</label><input id="maintenance" type="number" min="0" value="0"></div>
+<div><label>其他固定支出（元/月）</label><input id="otherFixed" type="number" min="0" value="0"></div>
+</div></section>
+<section class="card"><h2>3. 商品单位变动成本与销售条件</h2><p class="sub">以你要分析的代表商品为例。多商品店铺后续可逐个录入商品组合。</p>
+<div class="grid">
+<div><label>商品进货成本（元/件）</label><input id="purchase" type="number" min="0" value="0"></div>
+<div><label>包装成本（元/件）</label><input id="packaging" type="number" min="0" value="0"></div>
+<div><label>物流等其他变动成本（元/件）</label><input id="freight" type="number" min="0" value="0"></div>
+<div><label>其他变动成本（元/件）</label><input id="otherVariable" type="number" min="0" value="0"></div>
+<div><label>支付/平台手续费率（%）</label><input id="fee" type="number" min="0" max="99.99" step=".01" value="0"></div>
+<div><label>代表商品平均售价（元）</label><input id="price" type="number" min=".01" value="150"></div>
+<div><label>本月实际销售额（元）</label><input id="revenue" type="number" min="0" value="0"></div>
+</div></section>
+<section class="card"><h2>4. 装修与固定资产</h2><p class="sub">资产购置金额是初始现金投入；折旧用于经济成本分析，不作为每月现金支出。</p>
+<div class="grid">
+<div><label>装修投入（元）</label><input id="renovation" type="number" min="0" value="0"></div>
+<div><label>装修预计残值（元）</label><input id="renovationResidual" type="number" min="0" value="0"></div>
+<div><label>装修可使用月数</label><input id="renovationLife" type="number" min="1" value="60"></div>
+<div><label>家具/货架/设备投入（元）</label><input id="equipment" type="number" min="0" value="0"></div>
+<div><label>家具/设备预计残值（元）</label><input id="equipmentResidual" type="number" min="0" value="0"></div>
+<div><label>家具/设备可使用月数</label><input id="equipmentLife" type="number" min="1" value="60"></div>
+</div></section>
+<section class="card"><h2>5. 开店初始投入与租期</h2><div class="grid">
+<div><label>不可回收转让费（元）</label><input id="transfer" type="number" min="0" value="0"></div>
+<div><label>可退押金（元）</label><input id="deposit" type="number" min="0" value="0"></div>
+<div><label>开业其他一次性投入（元）</label><input id="opening" type="number" min="0" value="0"></div>
+<div><label>初始库存投入（元）</label><input id="inventory" type="number" min="0" value="0"></div>
+<div><label>剩余租期（月）</label><input id="lease" type="number" min="1" value="36"></div>
+<div><label>期末预计可回收库存/资产净额（元）</label><input id="terminal" type="number" min="0" value="0"></div>
+</div><div class="warn">期末回收金额请填扣除清理费用后的预计净回款，不要把全部库存账面价值直接当作可回收现金。</div></section>
+<div class="actions"><button class="btn" id="calculate">生成经营财务诊断</button><button class="btn secondary" id="reset">恢复示例输入</button></div>
+<section class="card" id="results" hidden><h2>你的经营财务诊断</h2><div class="result-grid" id="metrics"></div><div class="out" id="details"></div><div class="warn">本结果依据你填写的数据计算。它不是折现NPV/IRR；当前版本不计利息和资金成本。多商品门店应进一步使用实际商品收入结构和加权贡献毛益率核算。</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const num=id=>Number($(id).value||0);
+$("ownerMode").addEventListener("change",()=>{$("ownerMonthly").hidden=$("ownerMode").value!=="monthly_opportunity_cost";$("ownerHourly").hidden=$("ownerMode").value!=="hourly";});
+async function post(path,payload){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"计算失败");return d;}
+$("calculate").onclick=async()=>{
+ const btn=$("calculate");btn.disabled=true;btn.textContent="正在计算…";
+ try{
+  const mode=$("ownerMode").value;
+  const owner=mode==="monthly_opportunity_cost"?{input_mode:mode,monthly_opportunity_cost:num("ownerCost")}:mode==="hourly"?{input_mode:mode,hours_per_day:num("ownerHours"),days_per_month:num("ownerDays"),opportunity_cost_per_hour:num("ownerWage")}:{input_mode:"exclude"};
+  const assets=[
+   {name:"装修",cost:num("renovation"),residual_value:num("renovationResidual"),useful_life_months:num("renovationLife")},
+   {name:"家具设备",cost:num("equipment"),residual_value:num("equipmentResidual"),useful_life_months:num("equipmentLife")}
+  ].filter(a=>a.cost>0);
+  const depreciation=await post("/api/finance/depreciation",{assets});
+  const accounting=await post("/api/finance/cost-accounting",{
+   owner_labor:owner,monthly_fixed_costs:{rent:num("rent"),employee_wages:num("wages"),utilities:num("utilities"),marketing:num("marketing"),maintenance:num("maintenance"),other:num("otherFixed")},
+   monthly_depreciation:{renovation:depreciation.assets.find(a=>a.name==="装修")?.monthly_depreciation||0,fixtures:depreciation.assets.find(a=>a.name==="家具设备")?.monthly_depreciation||0},
+   unit_variable_costs:{purchase:num("purchase"),packaging:num("packaging"),freight:num("freight"),other:num("otherVariable")},sales_fee_rate:num("fee")/100
+  });
+  const be=await post("/api/finance/break-even",{accounting,average_selling_price:num("price"),monthly_sales_revenue:num("revenue")});
+  const inv=await post("/api/finance/initial-investment",{renovation:num("renovation"),transfer_fee_nonrecoverable:num("transfer"),fixtures:num("equipment"),opening_setup:num("opening"),refundable_deposit:num("deposit"),opening_inventory_working_capital:num("inventory")});
+  const recovery=await post("/api/finance/portfolio-break-even",{accounting,product_mix:[{revenue_share:1,contribution_margin_ratio:be.contribution_margin_ratio||0}],monthly_actual_revenue:num("revenue"),initial_investment:inv.initial_cash_investment,recoverable_terminal_value:num("terminal"),lease_months_remaining:num("lease")});
+  const fmt=x=>"¥"+Number(x).toLocaleString("zh-CN",{maximumFractionDigits:0});
+  const items=[
+   ["初始现金投入",fmt(inv.initial_cash_investment)],
+   ["每月现金固定成本",fmt(accounting.monthly_fixed_cash_cost_total)],
+   ["老板劳动机会成本",fmt(accounting.owner_labor_opportunity_cost)],
+   ["每月经济固定成本",fmt(accounting.monthly_economic_fixed_cost)],
+   ["现金保本销售额",fmt(be.cash_break_even_monthly_sales)],
+   ["经济保本销售额",fmt(be.economic_break_even_monthly_sales)],
+   ["投资回收目标月销售额",fmt(recovery.investment_recovery_monthly_sales_target||0)],
+   ["当前现金安全边际",be.cash_safety_margin==null?"暂无":(be.cash_safety_margin*100).toFixed(1)+"%"]
+  ];
+  $("metrics").innerHTML=items.map(x=>'<div class="metric"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("");
+  $("details").textContent=JSON.stringify({成本核算:accounting,盈亏平衡:be,初始投资:inv,投资回收目标:recovery},null,2);
+  $("results").hidden=false;$("results").scrollIntoView({behavior:"smooth"});
+ }catch(e){alert(e.message);}finally{btn.disabled=false;btn.textContent="生成经营财务诊断";}
+};
+$("reset").onclick=()=>location.reload();
+</script></body></html>
