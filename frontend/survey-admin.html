@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PricePilot 店主调查管理</title>
+<style>
+body{font-family:system-ui,"Microsoft YaHei",sans-serif;background:#f3f6f3;color:#203329;margin:0;padding:22px}.wrap{max-width:760px;margin:auto}
+.card{background:#fff;border:1px solid #dfe8e0;border-radius:16px;padding:20px;margin:14px 0}h1{font-size:26px}h2{font-size:18px}
+label{display:block;font-size:13px;color:#607168;margin:10px 0 5px}input,textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #d7e0d8;border-radius:9px;font:inherit}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{background:#176442;color:white;border:0;border-radius:9px;padding:12px 16px;font-weight:700;cursor:pointer;margin:8px 5px 0 0}.secondary{background:#edf3ee;color:#28553c}.out{white-space:pre-wrap;line-height:1.6;font-size:13px}.note{color:#68766d;font-size:12px;line-height:1.6}
+@media(max-width:540px){.grid{grid-template-columns:1fr}}
+</style><main class="wrap"><h1>PricePilot｜消费者价格小实验</h1><p class="note">店主先建立调查，顾客扫码只看到一个随机价格。调查回答是购买意愿，不是真实成交。</p>
+<section class="card"><h2>1. 商品与成本</h2>
+<label>商品名称</label><input id="name" value="女式针织衫">
+<div class="grid"><div><label>单位进货成本（元）</label><input id="cost" type="number" value="85"></div><div><label>其他单位变动成本（元）</label><input id="other" type="number" value="2"></div>
+<div><label>按售价计费率（0—1，例如0.02）</label><input id="fee" type="number" step="0.001" value="0"></div><div><label>同款市场参考价（可选）</label><input id="market" type="number" value="199"></div>
+<div><label>当前售价（可选）</label><input id="current" type="number" value="189"></div><div><label>预计触达顾客数（可选）</label><input id="reach" type="number" value="100"></div></div>
+<button class="btn secondary" id="suggest">生成三个测试价格</button><div id="suggestOut" class="out"></div>
+<label>三个测试价格（可手动调整，逗号分隔）</label><input id="prices" value="179,199,219">
+<button class="btn" id="create">创建调查并生成链接</button><div id="createOut" class="out"></div></section>
+<section class="card"><h2>2. 调查结果分析</h2><label>调查编号</label><input id="eid" placeholder="创建调查后自动填写">
+<label>店主经验调整（百分点，-50至50；单独作为假设）</label><input id="adjust" type="number" value="0" min="-50" max="50">
+<button class="btn" id="analyze">分析调查结果</button><div id="analysisOut" class="out"></div></section>
+<section class="card"><h2>3. 导入李书赫的商品与竞品数据</h2><p class="note">粘贴其应用导出的标准JSON，系统会保留商品、成本、报价及来源状态，区分同款和相似款。此处先完成标准接口接入，图片识别仍由原应用负责。</p>
+<textarea id="evidence" rows="5" placeholder='{"Product":{"name":"针织衫"},"MarketQuote":[]}'></textarea>
+<button class="btn secondary" id="import">校验并标准化数据</button><div id="importOut" class="out"></div></section>
+</main><script>
+async function api(path,data){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error||"请求失败");return j}
+const $=id=>document.getElementById(id);let suggestion=null;
+$("suggest").onclick=async()=>{try{suggestion=await api("/api/survey/suggest-prices",{unit_cost:Number($("cost").value),other_variable_cost:Number($("other").value),fee_rate:Number($("fee").value),market_reference:$("market").value?Number($("market").value):null,current_price:$("current").value?Number($("current").value):null});$("prices").value=suggestion.candidate_prices.join(",");$("suggestOut").textContent="成本底线：¥"+suggestion.price_floor+"\n候选依据："+suggestion.anchor_basis+"\n"+suggestion.notice}catch(e){$("suggestOut").textContent=e.message}};
+$("create").onclick=async()=>{try{const prices=$("prices").value.split(/[,，]/).map(Number);const d=await api("/api/survey/create",{product:{name:$("name").value,unit_cost:Number($("cost").value),other_variable_cost:Number($("other").value),currency:"CNY",evidence_label:"merchant_input"},prices});$("eid").value=d.experiment_id;const link=location.origin+d.survey_url;$("createOut").textContent="调查已创建。\n编号："+d.experiment_id+"\n分享链接："+link+"\n"+d.design+"\n"+d.notice;const btn=document.createElement("button");btn.className="btn secondary";btn.textContent="复制调查链接";btn.onclick=()=>navigator.clipboard.writeText(link);$("createOut").appendChild(btn)}catch(e){$("createOut").textContent=e.message}};
+$("analyze").onclick=async()=>{try{const d=await api("/api/survey/analyze",{experiment_id:$("eid").value,owner_adjustment:Number($("adjust").value)/100,reachable_customers:$("reach").value?Number($("reach").value):null});$("analysisOut").textContent="总回答数："+d.total_responses+"\n"+d.price_groups.map(g=>"¥"+g.price+"：回答 "+g.respondents+"，愿意 "+g.would_buy+"，购买意愿 "+(g.stated_intent_rate==null?"暂无":(g.stated_intent_rate*100).toFixed(1)+"%")+"，95%区间 "+JSON.stringify(g.wilson_95_ci)+"，店主调整后 "+(g.owner_adjusted_intent_rate==null?"暂无":(g.owner_adjusted_intent_rate*100).toFixed(1)+"%")+"，预计触达意向人数 "+(g.estimated_intenders_at_reach==null?"未计算":g.estimated_intenders_at_reach.toFixed(1))).join("\n")+"\n\n限制：\n"+d.limitations.join("\n");if(d.exploratory_hcmp_fit)$("analysisOut").textContent+="\n\n探索性HCMP估计（非显著性检验）：\n"+JSON.stringify(d.exploratory_hcmp_fit,null,2)}catch(e){$("analysisOut").textContent=e.message}};
+$("import").onclick=async()=>{try{const d=await api("/api/evidence/normalize",JSON.parse($("evidence").value));$("importOut").textContent=JSON.stringify(d,null,2)}catch(e){$("importOut").textContent=e.message}};
+</script></html>
