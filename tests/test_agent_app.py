@@ -55,6 +55,27 @@ class AgentAppTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             thread.join(timeout=2)
+    def test_finance_npv_api_uses_expected_annual_return(self):
+        server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        thread=threading.Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        try:
+            payload={"initial_investment":{"initial_cash_investment":1000},
+              "monthly_operating_cash_flows":[100]*12,
+              "monthly_owner_opportunity_cost":10,
+              "expected_annual_return_rate":0,
+              "terminal_recoveries":{"asset_salvage":200}}
+            request=Request(f"http://127.0.0.1:{server.server_port}/api/finance/npv",
+              data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"},method="POST")
+            with urlopen(request,timeout=3) as response:
+                result=json.loads(response.read().decode())
+                self.assertEqual(response.status,200)
+                self.assertAlmostEqual(result["cash_npv"],400)
+                self.assertAlmostEqual(result["economic_npv_after_owner_labor"],280)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
     def test_returns_engine_based_candidates(self):
         result = analyze(self.payload())
         self.assertIn(result["recommended_price"], [599,699,799])
