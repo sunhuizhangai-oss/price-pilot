@@ -88,6 +88,16 @@ class EvidenceTests(unittest.TestCase):
             self.assertEqual(loaded["sales_observations"][0]["actual_price"],120)
             self.assertEqual(loaded["sales_observations"][0]["units_sold"],8)
             self.assertEqual(loaded["market_quotes"][0]["listed_price"],129)
+    def test_native_trial_plan_adopted_history_supplies_demand_learning(self):
+        study={"money_unit":"fen","groups":[{"store":"甲店","label":"试卖","sku":"sku-1","levels":[
+          {"price":10000,"n":2,"meanUnits":10},{"price":11000,"n":2,"meanUnits":9}]}]}
+        out=normalize_evidence({"Product":{"id":"sku-3","name":"针织衫","purchase_per_piece_yuan":80},
+          "TrialPlan":{"adopted_price_yuan":109,"adopted_history":[
+            {"adopted_at":"2026-11-01","price_yuan":99},
+            {"adopted_at":"2026-12-01","price_yuan":109,"demand_learning":study}]}})
+        self.assertEqual(out["demand_learning"],study)
+        self.assertEqual(len(out["trial_demand_learning_history"]),1)
+        self.assertEqual(out["trial_plan"]["adopted_price_yuan"],109)
     def test_missing_product_rejected(self):
         with self.assertRaises(ValueError): normalize_evidence({})
 if __name__=="__main__": unittest.main()
