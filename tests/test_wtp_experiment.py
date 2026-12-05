@@ -38,6 +38,28 @@ class EvidenceTests(unittest.TestCase):
                          {"title":"相似款","listed_price":169,"match_type":"similar"}]})
         self.assertEqual([q["match_type"] for q in out["market_quotes"]],["exact","similar"])
         self.assertFalse(out["product"]["is_simulated"])
+    def test_native_li_shuhe_garment_export_is_mapped(self):
+        out=normalize_evidence({
+          "schema_version":1,"currency":"CNY","unit":"件",
+          "Product":{"id":"sku-1","name":"女式针织衫","brand":"品牌A",
+            "style_code":"K01","purchase_quantity":20,
+            "purchase_per_piece_yuan":85,"other_variable_cost_per_piece_yuan":3,
+            "fee_rate_pct":2,"attributes":{"material":"羊毛"}},
+          "MarketQuote":[{"id":"q1","source":"店铺A","url":"https://example.com/a",
+            "match_type":"exact","listing_price_yuan":199,"member_price_yuan":179,
+            "shipping_yuan":0,"differences_or_evidence":"同款","observed_at":"2026-12-05"}],
+          "SalesObservation":[{"product_id":"sku-1","date":"2026-12-01","units":4,
+            "actual_unit_price_yuan":189,"net_revenue_yuan":756,
+            "variable_cost_total_yuan":352,"source":"POS"}],
+          "TrialPlan":{"adopted_price_yuan":189}})
+        self.assertEqual(out["product"]["product_id"],"sku-1")
+        self.assertEqual(out["cost_records"][0]["unit_purchase_cost"],85)
+        self.assertEqual(out["cost_records"][0]["other_variable_cost_per_unit"],3)
+        self.assertEqual(out["market_quotes"][0]["listed_price"],199)
+        self.assertEqual(out["market_quotes"][0]["promotion_price"],179)
+        self.assertEqual(out["sales_observations"][0]["units_sold"],4)
+        self.assertEqual(out["sales_observations"][0]["actual_price"],189)
+        self.assertEqual(out["trial_plan"]["adopted_price_yuan"],189)
     def test_missing_product_rejected(self):
         with self.assertRaises(ValueError): normalize_evidence({})
 if __name__=="__main__": unittest.main()
