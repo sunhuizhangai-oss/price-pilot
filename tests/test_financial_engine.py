@@ -40,6 +40,13 @@ class CostAccountingTests(unittest.TestCase):
         a=calculate_cost_accounting({"owner_labor":{"input_mode":"exclude"},"unit_variable_costs":{"purchase":100}})
         b=calculate_break_even(a,90)
         self.assertEqual(b["status"],"no_positive_contribution")
+    def test_investment_recovery_target_does_not_double_count_depreciation(self):
+        a=calculate_cost_accounting({"owner_labor":{"input_mode":"monthly_opportunity_cost","monthly_opportunity_cost":3000},
+          "monthly_fixed_costs":{"rent":5000},"monthly_depreciation":{"renovation":2000}})
+        b=calculate_portfolio_break_even(a,[{"revenue_share":1,"contribution_margin_ratio":.5}],
+          initial_investment=120000,recoverable_terminal_value=20000,lease_months_remaining=20)
+        self.assertAlmostEqual(b["economic_break_even_monthly_sales"],(5000+3000+2000)/.5)
+        self.assertAlmostEqual(b["investment_recovery_monthly_sales_target"],(5000+3000+5000)/.5)
     def test_straight_line_depreciation(self):
         self.assertEqual(calculate_monthly_depreciation(60000,6000,54),1000)
         out=derive_monthly_asset_depreciation([{"name":"装修","cost":60000,"residual_value":6000,"useful_life_months":54}])
