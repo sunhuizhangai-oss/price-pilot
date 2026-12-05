@@ -9,6 +9,7 @@ from __future__ import annotations
 from math import log, isfinite
 from backend.hcmp import ConsumerSegment, ProductAlternative, enumerate_price_portfolios, price_elasticity_matrix
 from backend.merchant_evidence import load_evidence
+from backend.merchant_demand_learning import forecast_trial_price_scenarios
 
 def optimize_imported_garment(import_id: str, candidate_prices_yuan: list[float],
                               fixed_period_cost: float=0.0, db_path=None) -> dict:
@@ -86,7 +87,14 @@ def optimize_imported_garment(import_id: str, candidate_prices_yuan: list[float]
     elasticity_result=price_elasticity_matrix(segments,[own]+competitor_alts)
     result=enumerate_price_portfolios(segments,[own],competitor_alts,
       {own.product_id:prices},fixed_period_cost=fixed_period_cost)
-    result.update({"mnl_price_elasticities_at_reference_price":elasticity_result,"status":"evaluated","product":product["name"],
+    trial_demand=forecast_trial_price_scenarios(evidence.get("demand_learning"),unit_cost,fee_rate,prices,stock)
+    result.update({"mnl_price_elasticities_at_reference_price":elasticity_result,
+      "empirical_trial_demand":trial_demand,
+      "primary_demand_evidence":"observed_trial_period_association" if trial_demand.get("status")=="estimated" else "merchant_stated_choice_assumption",
+      "primary_recommended_price":(trial_demand["groups"][0].get("recommended_price")
+        if len(trial_demand.get("groups",[]))==1 else None),
+      "decision_note":"若存在可用的本店可比试卖弹性，优先查看 empirical_trial_demand；HCMP Pareto仍是店主选择次数/半衰价格假设下的情景，不代表实证交叉替代。",
+      "status":"evaluated","product":product["name"],
       "candidate_prices_yuan":prices,"unit_variable_cost_yuan":unit_cost,
       "fee_rate":fee_rate,"inventory":stock,
       "evidence_label":"merchant_stated_choice_assumption",
