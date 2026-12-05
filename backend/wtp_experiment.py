@@ -21,6 +21,9 @@ def _connect(db_path=None):
     c.execute("""CREATE TABLE IF NOT EXISTS experiments(
       experiment_id TEXT PRIMARY KEY, product_json TEXT NOT NULL,
       prices_json TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS assignments(
+      respondent_id TEXT PRIMARY KEY, experiment_id TEXT NOT NULL,
+      assigned_price REAL NOT NULL, created_at TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0)""")
     c.execute("""CREATE TABLE IF NOT EXISTS responses(
       response_id TEXT PRIMARY KEY, experiment_id TEXT NOT NULL,
       respondent_id TEXT NOT NULL, assigned_price REAL NOT NULL,
@@ -56,7 +59,10 @@ def assign_price(experiment_id: str, db_path=None) -> dict:
     minimum=min(counts.values())
     candidates=[p for p,n in counts.items() if n==minimum]
     price=random.choice(candidates)
-    return {"experiment_id":experiment_id,"assigned_price":price,
+    respondent_id=uuid.uuid4().hex
+    with _connect(db_path) as c:
+        c.execute("INSERT INTO assignments VALUES(?,?,?,?,0)",(respondent_id,experiment_id,price,_now()))
+    return {"experiment_id":experiment_id,"respondent_id":respondent_id,"assigned_price":price,
             "product":json.loads(exp["product_json"]),
             "assignment_method":"随机分配至当前样本较少的价格组（近似均衡）"}
 
@@ -70,10 +76,15 @@ def submit_response(experiment_id: str, respondent_id: str, assigned_price: floa
         if not exp or exp["status"]!="open": raise ValueError("调查不存在或已关闭")
         prices=json.loads(exp["prices_json"])
         p=round(float(assigned_price),2)
+        assignment=c.execute("SELECT assigned_price,used FROM assignments WHERE respondent_id=? AND experiment_id=?",
+                             (rid,experiment_id)).fetchone()
+        if not assignment or assignment["used"] or abs(float(assignment["assigned_price"])-p)>1e-9:
+            raise ValueError("调查分组凭证无效或已使用，请重新打开调查链接")
         if p not in prices: raise ValueError("该价格不属于本次调查")
         try:
             c.execute("INSERT INTO responses VALUES(?,?,?,?,?,?,?)",
               (uuid.uuid4().hex,experiment_id,rid,p,int(would_buy),str(segment_label)[:40],_now()))
+            c.execute("UPDATE assignments SET used=1 WHERE respondent_id=?",(rid,))
         except sqlite3.IntegrityError:
             raise ValueError("本次答题已提交，不能重复计入")
     return {"saved":True,"message":"感谢参与，回答已记录。"}
