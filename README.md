@@ -30,8 +30,16 @@ python -m unittest discover -s tests -v
 运行模拟示例：
 
 ```bash
-python examples/cold_start_demo.py
+python3 -m examples.cold_start_demo
 ```
+
+在浏览器里用同一组模拟数据比较候选价格（若 `python` 已指向 Python 3.10+，可把 `python3` 换成 `python`）：
+
+```bash
+python3 -m backend.agent_app
+```
+
+打开 http://127.0.0.1:8770/cold-start 。页面调用 `optimize_prices`，不在浏览器里另算利润。启动说明见 [冷启动演示界面](docs/COLD_START_DEMO_UI.md)。需要 Python 3.10 及以上，不需要 Node.js。
 
 所有示例输入均为模拟假设。Poisson和恒定弹性模型是MVP基线，不代表所有商品的真实需求分布。观察数据的贝叶斯更新不自动具备因果解释。
 

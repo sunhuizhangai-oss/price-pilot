@@ -1,20 +1,27 @@
+from backend.cold_start_case import simulated_case
 from backend.pricing_engine import CostStructure, DemandScenario, optimize_prices
 
 
 def main():
-    # Entirely simulated example; not a real bakery forecast.
+    # Entirely simulated example; not a real store forecast.
+    # Inputs live in backend.cold_start_case so the demo page uses the same case.
+    case = simulated_case()
+    raw_costs = case["costs"]
     costs = CostStructure(
-        unit_cogs=6,
-        other_variable_cost_per_unit=1,
-        percentage_fee_rate=0.05,
-        fixed_period_cost=80,
+        unit_cogs=raw_costs["unit_cogs"],
+        other_variable_cost_per_unit=raw_costs["other_variable_cost_per_unit"],
+        percentage_fee_rate=raw_costs["fee_rate_pct"] / 100,
+        fixed_period_cost=raw_costs["fixed_period_cost"],
+        unsold_unit_loss=raw_costs["unsold_unit_loss"],
     )
     scenarios = [
-        DemandScenario("conservative", 24, 35, -1.6, evidence_label="simulation"),
-        DemandScenario("base", 24, 45, -1.2, evidence_label="simulation"),
-        DemandScenario("optimistic", 24, 55, -0.8, evidence_label="simulation"),
+        DemandScenario(
+            item["name"], item["reference_price"], item["reference_units"],
+            item["elasticity"], evidence_label=item["evidence_label"],
+        )
+        for item in case["scenarios"]
     ]
-    prices = [16, 19, 22, 24, 27, 29]
+    prices = case["price_candidates"]
 
     for rule in ("base_case", "maximin"):
         result = optimize_prices(

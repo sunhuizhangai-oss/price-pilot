@@ -12,6 +12,12 @@ python -m backend.agent_app
 
 http://127.0.0.1:8770
 
+同一进程里的冷启动定价页（与 `python3 -m examples.cold_start_demo` 同一组模拟数据，计算走 `optimize_prices`）：
+
+http://127.0.0.1:8770/cold-start
+
+说明见 docs/COLD_START_DEMO_UI.md。
+
 保持 PowerShell 窗口开启。停止服务按 Ctrl+C。
 
 ## 当前能力

@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PricePilot｜冷启动定价</title>
+<style>
+:root{--green:#174c37;--green2:#216448;--soft:#eaf2ec;--ink:#1f2b24;--muted:#718078;--line:#e6ebe6;--bg:#f7f9f7;--amber:#a86d19;--amber-bg:#fff6e8;--shadow:0 8px 28px rgba(27,55,38,.055);font-family:Inter,"Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0;font-size:14px;line-height:1.55}button,input,select{font:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 64px}
+header{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:18px}
+.brand{font-weight:800;color:var(--green);font-size:18px;text-decoration:none}
+h1{font-size:28px;letter-spacing:-.5px;margin:4px 0}h2{font-size:16px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0}.banner{background:var(--amber-bg);border:1px solid #f0dfb8;color:#6d4b12;border-radius:12px;padding:12px 14px;margin:16px 0}
+.layout{display:grid;grid-template-columns:minmax(280px,.86fr) minmax(0,1.14fr);gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}
+label{font-size:13px;color:#59675f;display:flex;justify-content:space-between;gap:8px;align-items:center}
+input,select{border:1px solid #d7dfd8;border-radius:9px;padding:10px 11px;background:#fff;width:100%}
+.badge{display:inline-block;padding:2px 7px;border-radius:99px;background:var(--amber-bg);color:var(--amber);font-size:11px;font-weight:700;white-space:nowrap}
+.badge.user{background:var(--soft);color:var(--green2)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:9px;background:var(--green);color:#fff;padding:10px 14px;font-weight:700;cursor:pointer}
+button.secondary{background:#eff4f0;color:#315b43}button:disabled{opacity:.55;cursor:wait}
+.hero{background:var(--green);color:#fff;border-radius:12px;padding:16px 18px}.hero small{color:#d5e6db}
+.price{font-size:40px;font-weight:800;margin:4px 0}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.kpi{background:#f3f7f4;border-radius:10px;padding:10px}.kpi b{display:block;font-size:18px}.kpi span{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{text-align:right;padding:9px 8px;border-bottom:1px solid #eef2ee;white-space:nowrap}th:first-child,td:first-child,th.left,td.left{text-align:left}
+tr.rec{background:#f3f8f4}tr.rec td:first-child{font-weight:800;color:var(--green)}
+.note{white-space:pre-wrap;background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
+.questions{background:#fff6f5;border:1px solid #f0d0cc;border-radius:10px;padding:12px;color:#8a3b36}
+.scenario{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #f1f4f1;font-size:13px}.scenario:last-child{border:0}
+.muted{color:var(--muted);font-size:12px}.status{color:var(--muted);font-size:13px}
+.scroll{overflow-x:auto}a{color:var(--green2)}
+@media(max-width:860px){.layout,.fields,.kpis{grid-template-columns:1fr}.field.full{grid-column:auto}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="brand" href="/">◈ PricePilot 价有据</a>
+  <a href="/">返回工作台</a>
+</header>
+<p class="muted">冷启动定价</p>
+<h1>先看清每个价格能卖多少、能留下多少</h1>
+<p class="sub">销量和利润由定价引擎计算。页面只负责收集你改过的成本，并说明引擎为什么推荐这个价格。</p>
+<div class="banner" id="banner">正在读取与命令行示例相同的模拟数据集。标成「模拟假设」的内容不是已经观察到的经营事实。</div>
+<div class="layout">
+<section class="card">
+  <h2>交给引擎的输入</h2>
+  <div class="fields">
+    <div class="field"><label>单位商品成本（元）<span class="badge" data-badge="unit_cogs">模拟假设</span></label><input id="unit_cogs" inputmode="decimal"></div>
+    <div class="field"><label>其他单位变动成本（元）<span class="badge" data-badge="other_variable_cost_per_unit">模拟假设</span></label><input id="other_variable_cost_per_unit" inputmode="decimal"></div>
+    <div class="field"><label>平台/支付费率（%）<span class="badge" data-badge="fee_rate_pct">模拟假设</span></label><input id="fee_rate_pct" inputmode="decimal"></div>
+    <div class="field"><label>期间固定成本（元）<span class="badge" data-badge="fixed_period_cost">模拟假设</span></label><input id="fixed_period_cost" inputmode="decimal"></div>
+    <div class="field"><label>未售单位损失（元）<span class="badge" data-badge="unsold_unit_loss">模拟假设</span></label><input id="unsold_unit_loss" inputmode="decimal"></div>
+    <div class="field"><label for="decision-method">决策方法</label>
+      <select id="decision-method">
+        <option value="base_case">中性情景（按基准需求比较）</option>
+        <option value="maximin">最差情景（保护利润）</option>
+      </select>
+    </div>
+    <div class="field full"><label for="objective">经营目标</label>
+      <select id="objective">
+        <option value="contribution_profit">贡献利润（默认）</option>
+        <option value="revenue">销售额</option>
+        <option value="units_sold">预计销量</option>
+      </select>
+    </div>
+  </div>
+  <div class="actions">
+    <button id="rerun" type="button">用引擎重新比较</button>
+    <button id="reset" class="secondary" type="button">恢复模拟数据</button>
+  </div>
+  <p class="status" id="status">等待模拟数据集</p>
+  <h2 style="margin-top:18px">需求情景</h2>
+  <div id="scenarios" class="muted">读取后显示。这三项与冷启动示例锁定，页面不另行估计弹性。</div>
+  <p class="muted" id="prices"></p>
+</section>
+<section class="card">
+  <h2>引擎给出的建议</h2>
+  <div id="questions" class="questions" hidden></div>
+  <div id="empty" class="muted">读取模拟数据后，这里显示推荐价格。</div>
+  <div id="result" hidden>
+    <div class="hero">
+      <small id="hero-label">候选价格里的建议售价</small>
+      <div class="price" id="recommended">—</div>
+      <div id="hero-note"></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span>预计销量</span><b id="kpi-sales">—</b></div>
+      <div class="kpi"><span>销售额</span><b id="kpi-revenue">—</b></div>
+      <div class="kpi"><span>预计利润</span><b id="kpi-profit">—</b></div>
+    </div>
+    <p class="muted" id="pair"></p>
+    <p class="muted" id="floor"></p>
+  </div>
+</section>
+</div>
+<section class="card" style="margin-top:16px">
+  <h2>候选价格</h2>
+  <p class="muted">每一行的预计销量、销售额、预计利润都是引擎返回的数字。推荐标记也由引擎比较后给出。口径一列标明这一行看的是哪个情景，以及它是不是模拟假设。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>候选售价</th><th>预计销量</th><th>销售额</th><th>预计利润</th><th class="left">口径</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <h2 style="margin-top:18px">三个情景拆开看</h2>
+  <p class="muted">同一价格在保守、中性、乐观下的预计销量、销售额和预计利润。三项需求都是模拟假设，不是已发生的销售。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>候选售价</th><th class="left">情景</th><th>预计销量</th><th>销售额</th><th>预计利润</th><th class="left">证据</th></tr></thead>
+    <tbody id="detail"></tbody>
+  </table></div>
+  <h2 style="margin-top:18px">给店主的说明</h2>
+  <div class="note" id="explanation">引擎返回结果后，这里用白话说明推荐原因。</div>
+  <div class="note" id="assumptions"></div>
+  <div class="actions">
+    <button id="approve" class="secondary" type="button">确认采用此建议</button>
+    <span class="status" id="approval"></span>
+  </div>
+  <p class="muted">确认只记录在这一个页面里。PricePilot 不会修改收银机、店铺后台或任何真实售价。</p>
+</section>
+</div>
+<script>
+const COST_FIELDS = ["unit_cogs","other_variable_cost_per_unit","fee_rate_pct","fixed_period_cost","unsold_unit_loss"];
+const $ = id => document.getElementById(id);
+let sources = {};
+let ticket = 0;
+let last = null;
+let caseData = null;
+
+function money(n){
+  const value = Number(n);
+  return Number.isFinite(value) ? "¥" + value.toFixed(2) : "—";
+}
+function units(n){
+  const value = Number(n);
+  return Number.isFinite(value) ? value.toFixed(1) + " 件" : "—";
+}
+function yuan(n){
+  const value = Number(n);
+  if (!Number.isFinite(value)) return "—";
+  const whole = Math.abs(value - Math.round(value)) < 1e-9;
+  return (whole ? String(Math.round(value)) : value.toFixed(2)) + " 元";
+}
+function badge(source){
+  return source === "simulation" ? "模拟假设" : "用户输入";
+}
+function paintBadges(){
+  document.querySelectorAll("[data-badge]").forEach(node => {
+    const source = sources[node.dataset.badge] || "simulation";
+    node.textContent = badge(source);
+    node.classList.toggle("user", source !== "simulation");
+  });
+}
+function fillCase(data){
+  caseData = data;
+  COST_FIELDS.forEach(key => {
+    $(key).value = data.costs[key];
+    sources[key] = "simulation";
+  });
+  $("decision-method").value = data.default_selection_rule;
+  $("objective").value = data.default_objective;
+  paintBadges();
+  $("scenarios").innerHTML = data.scenarios.map(item =>
+    "<div class='scenario'><span><b>" + item.label + "</b> · 参考价 " + item.reference_price + " 元 · 参考需求 " + item.reference_units + " 件 · 弹性 " + item.elasticity + "</span><span class='badge'>模拟假设</span></div>"
+  ).join("");
+  $("prices").textContent = "候选售价与示例相同：" + data.price_candidates.join("、") + " 元。页面不另设价格表。";
+  $("banner").textContent = data.note + " 标成「模拟假设」的成本、销量和弹性都不是观察到的经营事实。";
+}
+function payload(){
+  const costs = {};
+  COST_FIELDS.forEach(key => {
+    costs[key] = {value: $(key).value, source: sources[key] || "user_input"};
+  });
+  return {
+    use_simulated_dataset: true,
+    selection_rule: $("decision-method").value,
+    objective: $("objective").value,
+    costs
+  };
+}
+function clearResult(){
+  last = null;
+  $("result").hidden = true;
+  $("empty").hidden = false;
+  $("rows").innerHTML = "";
+  $("detail").innerHTML = "";
+  $("explanation").textContent = "还没有可以展示的引擎结果。";
+  $("assumptions").textContent = "";
+  $("approval").textContent = "";
+}
+function showQuestions(items){
+  const box = $("questions");
+  const list = items && items.length ? items : [{question: "定价引擎没有返回推荐价。"}];
+  box.hidden = false;
+  box.innerHTML = "<b>还需要你补充这些信息，我不会替你编一个数：</b><ul>" + list.map(item => "<li>" + item.question + "</li>").join("") + "</ul>";
+}
+function render(data){
+  last = data;
+  $("questions").hidden = true;
+  $("empty").hidden = true;
+  $("result").hidden = false;
+  const picked = (data.candidates || []).find(row => row.recommended) || null;
+  $("recommended").textContent = yuan(data.recommended_price);
+  $("hero-label").textContent = data.selection_label + " · 比较" + data.objective_label;
+  $("hero-note").textContent = picked
+    ? "这一建议看的是「" + picked.focus_scenario_label + "」情景，证据是" + picked.evidence_label_zh + "。不是市场已经验证的唯一价格。"
+    : "";
+  $("kpi-sales").textContent = picked ? units(picked.expected_sales) : "—";
+  $("kpi-revenue").textContent = picked ? money(picked.revenue) : "—";
+  $("kpi-profit").textContent = picked ? money(picked.expected_profit) : "—";
+  const pair = data.engine_recommendations || {};
+  $("pair").textContent = "同一组输入下，引擎的两个结果：中性情景 " + yuan(pair.base_case) + "；最差情景（保护利润） " + yuan(pair.maximin) + "。";
+  const balance = data.break_even_units == null ? "当前售价下单位贡献盖不住固定成本" : Number(data.break_even_units).toFixed(1) + " 件";
+  $("floor").textContent = "引擎价格底线 " + money(data.price_floor) + "。推荐价的盈亏平衡销量 " + balance + "。计算函数：" + data.engine;
+  $("rows").innerHTML = (data.candidates || []).map(row =>
+    "<tr class='" + (row.recommended ? "rec" : "") + "'><td>" + yuan(row.price) + (row.recommended ? " ★推荐" : "") + "</td><td>" + units(row.expected_sales) + "</td><td>" + money(row.revenue) + "</td><td>" + money(row.expected_profit) + "</td><td class='left'>" + row.focus_scenario_label + " · " + row.evidence_label_zh + "</td></tr>"
+  ).join("");
+  const detail = [];
+  (data.candidates || []).forEach(row => {
+    (row.scenarios || []).forEach(item => {
+      detail.push("<tr><td>" + yuan(row.price) + "</td><td class='left'>" + item.label + "</td><td>" + units(item.expected_sales) + "</td><td>" + money(item.revenue) + "</td><td>" + money(item.expected_profit) + "</td><td class='left'>" + item.evidence_label_zh + "</td></tr>");
+    });
+  });
+  $("detail").innerHTML = detail.join("");
+  $("explanation").textContent = data.explanation || "";
+  $("assumptions").textContent = (data.assumptions || []).join("\n");
+  if (data.input_provenance) {
+    COST_FIELDS.forEach(key => {
+      const item = data.input_provenance[key];
+      if (item && item.source) sources[key] = item.source;
+    });
+    paintBadges();
+  }
+}
+async function run(){
+  const mine = ++ticket;
+  $("rerun").disabled = true;
+  $("status").textContent = "正在调用定价引擎…";
+  $("approval").textContent = "";
+  try {
+    const res = await fetch("/api/cold-start/optimize", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload())
+    });
+    const data = await res.json();
+    if (mine !== ticket) return;
+    if (!data.ok) {
+      clearResult();
+      showQuestions(data.missing_inputs);
+      $("explanation").textContent = data.explanation || "";
+      $("status").textContent = "引擎还不能比较，因为输入不完整。";
+      return;
+    }
+    render(data);
+    $("status").textContent = "比较完成。数字来自定价引擎，不是页面自己算的。";
+  } catch (err) {
+    if (mine !== ticket) return;
+    clearResult();
+    showQuestions([{question: "暂时联系不上定价引擎。页面没有自行计算价格。"}]);
+    $("status").textContent = "请求失败";
+  } finally {
+    if (mine === ticket) $("rerun").disabled = false;
+  }
+}
+COST_FIELDS.forEach(key => {
+  $(key).addEventListener("input", () => {
+    sources[key] = "user_input";
+    paintBadges();
+    run();
+  });
+});
+$("decision-method").addEventListener("change", run);
+$("objective").addEventListener("change", run);
+$("rerun").addEventListener("click", run);
+$("reset").addEventListener("click", async () => {
+  if (!caseData) return;
+  fillCase(caseData);
+  await run();
+});
+$("approve").addEventListener("click", () => {
+  if (!last || last.recommended_price == null) {
+    $("approval").textContent = "还没有可以确认的建议价。";
+    return;
+  }
+  $("approval").textContent = "已在本页确认建议价 " + yuan(last.recommended_price) + "。请你自己在收银或店铺后台执行，系统没有改价。";
+});
+async function boot(){
+  try {
+    const res = await fetch("/api/cold-start/case");
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "读取失败");
+    fillCase(data);
+    await run();
+  } catch (err) {
+    $("status").textContent = "没有读到模拟数据集，页面不会自己填一组数。";
+    showQuestions([{question: "请确认本机已经运行 python -m backend.agent_app，然后刷新此页。"}]);
+  }
+}
+boot();
+</script>
+</body>
+</html>
