@@ -4,7 +4,7 @@ from backend.cost_accounting import (
     calculate_monthly_depreciation, calculate_portfolio_break_even,
     derive_monthly_asset_depreciation,
 )
-from backend.cashflow_model import calculate_initial_investment, calculate_undiscounted_payback
+from backend.cashflow_model import calculate_initial_investment, calculate_undiscounted_payback, calculate_npv
 
 class CostAccountingTests(unittest.TestCase):
     def test_owner_labor_is_interview_input_not_auto_imputed(self):
@@ -79,6 +79,25 @@ class CashflowTests(unittest.TestCase):
         self.assertIsNone(out["economic_payback_month"])
         self.assertFalse(out["npv_calculated"])
         self.assertIsNone(out["discount_rate"])
+    def test_npv_uses_owner_entered_annual_return_and_separates_owner_labor(self):
+        initial=calculate_initial_investment({"renovation":1000})
+        out=calculate_npv(initial,[100]*12,10,0.0,{"asset_salvage":200})
+        self.assertAlmostEqual(out["cash_npv"],400)
+        self.assertAlmostEqual(out["economic_npv_after_owner_labor"],280)
+        self.assertEqual(out["expected_annual_return_rate"],0)
+        self.assertEqual(out["effective_monthly_discount_rate"],0)
+        self.assertFalse(out["financing_interest_added_to_costs"])
+    def test_npv_converts_effective_annual_rate_to_monthly(self):
+        initial=calculate_initial_investment({"renovation":1000})
+        out=calculate_npv(initial,[100]*12,0,0.12,{})
+        expected_monthly=(1.12)**(1/12)-1
+        self.assertAlmostEqual(out["effective_monthly_discount_rate"],expected_monthly)
+        expected=-1000+sum(100/((1+expected_monthly)**m) for m in range(1,13))
+        self.assertAlmostEqual(out["cash_npv"],expected)
+    def test_npv_rejects_negative_expected_return(self):
+        initial=calculate_initial_investment({"renovation":1000})
+        with self.assertRaises(ValueError):
+            calculate_npv(initial,[100]*12,0,-0.01,{})
     def test_invalid_owner_cost_is_rejected(self):
         with self.assertRaises(ValueError):
             calculate_cost_accounting({"owner_labor":{"input_mode":"hourly","hours_per_day":-1}})
