@@ -31,7 +31,18 @@ def normalize_evidence(payload: dict) -> dict:
           "confidence":item.get("confidence") if isinstance(item.get("confidence"),(int,float)) and 0<=item["confidence"]<=1 else None,
           "verification_status":status})
     costs=[]
-    for row in payload.get("CostRecord",payload.get("cost_records",[])) or []:
+    raw_costs=payload.get("CostRecord",payload.get("cost_records",[])) or []
+    # Native Li Shuhe garment export stores unit cost on Product and adopted
+    # pricing snapshots under TrialPlan; normalize those without losing source.
+    if not raw_costs and product.get("purchase_per_piece_yuan") is not None:
+        raw_costs=[{"quantity":product.get("purchase_quantity"),
+          "unit_purchase_cost":product.get("purchase_per_piece_yuan"),
+          "other_variable_cost_per_unit":product.get("other_variable_cost_per_piece_yuan"),
+          "fee_rate_pct":product.get("fee_rate_pct"),
+          "currency":payload.get("currency","CNY"),
+          "verification_status":"user_confirmed",
+          "source_type":"li_shuhe_garment_export"}]
+    for row in raw_costs:
         if not isinstance(row,dict): continue
         costs.append({"quantity":row.get("quantity"),"unit_purchase_cost":row.get("unit_purchase_cost"),
           "freight_total":row.get("freight_total"),"other_variable_cost_per_unit":row.get("other_variable_cost_per_unit"),
@@ -44,12 +55,36 @@ def normalize_evidence(payload: dict) -> dict:
         match=row.get("match_type","unverified")
         if match not in {"exact","similar","unverified","incomparable"}: match="unverified"
         quotes.append({"source_name":_text(row.get("source_name"),120),
-          "source_url":_text(row.get("source_url"),1000),"title":_text(row.get("title"),300),
-          "listed_price":row.get("listed_price"),"promotion_price":row.get("promotion_price"),
-          "shipping_fee":row.get("shipping_fee"),"currency":row.get("currency","CNY"),
+          "source_url":_text(row.get("source_url") or row.get("url"),1000),
+          "title":_text(row.get("title") or row.get("source"),300),
+          "listed_price":row.get("listed_price",row.get("listing_price_yuan")),
+          "promotion_price":row.get("promotion_price",row.get("member_price_yuan")),
+          "shipping_fee":row.get("shipping_fee",row.get("shipping_yuan")),
+          "currency":row.get("currency",payload.get("currency","CNY")),
           "specification":row.get("specification") or {},"match_type":match,
-          "match_reason":_text(row.get("match_reason"),1000),"observed_at":row.get("observed_at"),
-          "price_type":row.get("price_type","listed"),"is_simulated":bool(row.get("is_simulated",simulated))})
+          "match_reason":_text(row.get("match_reason") or row.get("differences_or_evidence"),1000),
+          "observed_at":row.get("observed_at") or row.get("observed_at"),
+          "price_type":row.get("price_type") or row.get("price_type") or "listed",
+          "conditions":_text(row.get("conditions"),500),
+          "exclusion_reason":_text(row.get("exclusion_reason"),500),
+          "reviewed_at":row.get("reviewed_at"),"is_simulated":bool(row.get("is_simulated",simulated))})
+    sales=[]
+    for row in payload.get("SalesObservation",payload.get("sales_observations",[])) or []:
+        if not isinstance(row,dict): continue
+        sales.append({"product_id":_text(row.get("product_id"),100),
+          "business_date":row.get("business_date") or row.get("date"),
+          "store_id":_text(row.get("store_id") or row.get("store"),100),
+          "actual_price":row.get("actual_unit_price_yuan",row.get("actual_price")),
+          "units_sold":row.get("units_sold",row.get("units")),
+          "net_revenue":row.get("net_revenue_yuan"),
+          "discount_total":row.get("discount_total_yuan"),
+          "refund_total":row.get("refund_total_yuan"),
+          "variable_cost_total":row.get("variable_cost_total_yuan"),
+          "exposure":row.get("exposure",1),
+          "promotion_flag":bool(row.get("promotion_flag",False)),
+          "stockout":bool(row.get("stockout",False)),
+          "is_simulated":bool(row.get("is_simulated",False)),
+          "source":_text(row.get("source"),100)})
     exact_prices=[float(q["listed_price"]) for q in quotes if q.get("match_type")=="exact" and q.get("listed_price") is not None and q.get("currency")=="CNY"]
     exact_market_reference=sorted(exact_prices)[(len(exact_prices)-1)//2] if exact_prices else None
     return {"product":{"product_id":_text(product.get("product_id") or product.get("id"),100),
@@ -58,6 +93,9 @@ def normalize_evidence(payload: dict) -> dict:
       "supplier":_text(product.get("supplier"),120),"attributes":attrs,
       "is_simulated":simulated,"data_source":_text(product.get("data_source"),60)},
       "attribute_evidence":clean_attrs,"cost_records":costs,"market_quotes":quotes,
+      "sales_observations":sales,
+      "trial_plan":payload.get("TrialPlan") or payload.get("trial_plan"),
+      "competition_scenario":payload.get("competition_scenario") or payload.get("competitionScenario"),
       "imported_at":datetime.now(timezone.utc).isoformat(),
       "exact_market_reference":exact_market_reference,
       "notice":"OCR字段未经用户确认前不得作为已核验事实；市场挂牌价不等于成交价；同款与相似款分开使用。"}
