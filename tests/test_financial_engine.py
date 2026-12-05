@@ -2,7 +2,7 @@ import unittest
 from backend.cost_accounting import (
     calculate_cost_accounting, calculate_break_even,
     calculate_monthly_depreciation, calculate_portfolio_break_even,
-    derive_monthly_asset_depreciation,
+    derive_monthly_asset_depreciation, calculate_product_portfolio,
 )
 from backend.cashflow_model import calculate_initial_investment, calculate_undiscounted_payback, calculate_npv
 
@@ -47,6 +47,31 @@ class CostAccountingTests(unittest.TestCase):
           initial_investment=120000,recoverable_terminal_value=20000,lease_months_remaining=20)
         self.assertAlmostEqual(b["economic_break_even_monthly_sales"],(5000+3000+2000)/.5)
         self.assertAlmostEqual(b["investment_recovery_monthly_sales_target"],(5000+3000+5000)/.5)
+    def test_multi_sku_break_even_uses_observed_revenue_mix(self):
+        accounting=calculate_cost_accounting({"owner_labor":{"input_mode":"monthly_opportunity_cost","monthly_opportunity_cost":2000},
+          "monthly_fixed_costs":{"rent":8000}})
+        out=calculate_product_portfolio(accounting,[
+          {"name":"上衣","average_selling_price":200,"unit_variable_costs":{"purchase":100},"sales_fee_rate":.02,"monthly_revenue":30000},
+          {"name":"裤子","average_selling_price":150,"unit_variable_costs":{"purchase":60},"sales_fee_rate":.02,"monthly_revenue":20000}],
+          initial_investment=100000,recoverable_terminal_value=20000,lease_months_remaining=20)
+        self.assertEqual(out["mix_basis"],"observed_sku_monthly_revenue")
+        self.assertAlmostEqual(out["products"][0]["revenue_share"],.6)
+        self.assertAlmostEqual(out["weighted_contribution_margin_ratio"],(.6*(1-.02-100/200)+.4*(1-.02-60/150)))
+        self.assertAlmostEqual(out["cash_break_even_monthly_sales"],8000/out["weighted_contribution_margin_ratio"])
+        self.assertAlmostEqual(out["economic_break_even_monthly_sales"],10000/out["weighted_contribution_margin_ratio"])
+        self.assertIn("break_even_units_at_mix",out["break_even_product_targets"][0])
+    def test_multi_sku_break_even_labels_owner_estimated_mix(self):
+        accounting=calculate_cost_accounting({"owner_labor":{"input_mode":"exclude"},"monthly_fixed_costs":{"rent":5000}})
+        out=calculate_product_portfolio(accounting,[
+          {"name":"A","average_selling_price":100,"unit_variable_costs":{"purchase":50},"revenue_share":.7},
+          {"name":"B","average_selling_price":200,"unit_variable_costs":{"purchase":120},"revenue_share":.3}])
+        self.assertEqual(out["mix_basis"],"merchant_estimated_revenue_mix")
+        self.assertAlmostEqual(sum(x["revenue_share"] for x in out["products"]),1)
+    def test_multi_sku_requires_valid_mix_when_no_sales_history(self):
+        accounting=calculate_cost_accounting({"owner_labor":{"input_mode":"exclude"}})
+        with self.assertRaises(ValueError):
+            calculate_product_portfolio(accounting,[{"name":"A","average_selling_price":100,
+              "unit_variable_costs":{"purchase":50},"revenue_share":.5}])
     def test_straight_line_depreciation(self):
         self.assertEqual(calculate_monthly_depreciation(60000,6000,54),1000)
         out=derive_monthly_asset_depreciation([{"name":"装修","cost":60000,"residual_value":6000,"useful_life_months":54}])
