@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parent.parent
 HTML=ROOT/"frontend"/"ui-v1.html"
 SURVEY_HTML=ROOT/"frontend"/"survey.html"
 from backend.wtp_experiment import create_experiment, assign_price, submit_response, analyze_experiment, suggest_test_prices
-from backend.merchant_evidence import normalize_evidence
+from backend.merchant_evidence import normalize_evidence, save_evidence
 
 
 # Backward-compatible deterministic API retained for V0.1 callers and tests.
@@ -76,6 +76,7 @@ class Handler(BaseHTTPRequestHandler):
         routes={
             "/api/agent/message":lambda p:handle_message(p.get("session_id"),p.get("message",""),p.get("action","message"),p.get("extra")),
             "/api/evidence/normalize":lambda p:normalize_evidence(p),
+            "/api/evidence/import":lambda p:save_evidence(normalize_evidence(p)),
             "/api/survey/suggest-prices":lambda p:suggest_test_prices(float(p.get("unit_cost",0)),float(p.get("other_variable_cost",0)),float(p.get("fee_rate",0)),p.get("market_reference"),p.get("current_price")),
             "/api/survey/create":lambda p:create_experiment(p.get("product") or {},p.get("prices") or []),
             "/api/survey/assign":lambda p:assign_price(p.get("experiment_id","")),
