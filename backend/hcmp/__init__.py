@@ -1,8 +1,12 @@
 """HCMP: heterogeneous-consumer, differentiated-product, multi-objective pricing."""
-from .model import ConsumerSegment, ProductAlternative, evaluate_portfolio, pareto_frontier
+from .model import (
+    ConsumerSegment, ProductAlternative, choice_probabilities,
+    evaluate_portfolio, dominates, pareto_frontier, enumerate_price_portfolios,
+)
 from .simulation import generate_synthetic_choice_tasks
 
 __all__ = [
-    "ConsumerSegment", "ProductAlternative", "evaluate_portfolio",
-    "pareto_frontier", "generate_synthetic_choice_tasks",
+    "ConsumerSegment", "ProductAlternative", "choice_probabilities",
+    "evaluate_portfolio", "dominates", "pareto_frontier",
+    "enumerate_price_portfolios", "generate_synthetic_choice_tasks",
 ]
