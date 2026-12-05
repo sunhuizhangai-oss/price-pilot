@@ -13,6 +13,7 @@ from backend.wtp_experiment import create_experiment, assign_price, submit_respo
 from backend.merchant_evidence import normalize_evidence, save_evidence
 from backend.demand_estimation import estimate_price_elasticity, build_elasticity_evidence, forecast_price_scenarios
 from backend.hcmp.service import calculate_price_elasticities, elasticities_from_mnl_fit
+from backend.demand_router import assess_demand_evidence
 
 
 # Backward-compatible deterministic API retained for V0.1 callers and tests.
@@ -79,6 +80,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/agent/message":lambda p:handle_message(p.get("session_id"),p.get("message",""),p.get("action","message"),p.get("extra")),
             "/api/evidence/normalize":lambda p:normalize_evidence(p),
             "/api/evidence/import":lambda p:save_evidence(normalize_evidence(p)),
+            "/api/demand/assess":lambda p:assess_demand_evidence(p),
             "/api/demand/estimate":lambda p:estimate_price_elasticity(p.get("observations") or []),
             "/api/hcmp/elasticities":lambda p:calculate_price_elasticities(p),
             "/api/hcmp/elasticities-from-fit":lambda p:elasticities_from_mnl_fit(p.get("fit_result") or {},p.get("market_opportunities") or {},p.get("alternatives") or []),
