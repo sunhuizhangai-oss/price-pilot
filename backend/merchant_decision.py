@@ -7,7 +7,7 @@ of those assumptions; they are not estimated consumer demand.
 """
 from __future__ import annotations
 from math import log, log2, isfinite
-from backend.hcmp import ConsumerSegment, ProductAlternative, enumerate_price_portfolios
+from backend.hcmp import ConsumerSegment, ProductAlternative, enumerate_price_portfolios, price_elasticity_matrix
 from backend.merchant_evidence import load_evidence
 
 def optimize_imported_garment(import_id: str, candidate_prices_yuan: list[float],
@@ -78,9 +78,10 @@ def optimize_imported_garment(import_id: str, candidate_prices_yuan: list[float]
     prices=sorted({round(float(p),2) for p in candidate_prices_yuan
       if isfinite(float(p)) and float(p)>unit_cost/(1-fee_rate)})
     if not prices: raise ValueError("没有高于含手续费成本底线的候选售价")
+    elasticity_result=price_elasticity_matrix(segments,[own]+competitor_alts)
     result=enumerate_price_portfolios(segments,[own],competitor_alts,
       {own.product_id:prices},fixed_period_cost=fixed_period_cost)
-    result.update({"status":"evaluated","product":product["name"],
+    result.update({"mnl_price_elasticities_at_reference_price":elasticity_result,"status":"evaluated","product":product["name"],
       "candidate_prices_yuan":prices,"unit_variable_cost_yuan":unit_cost,
       "fee_rate":fee_rate,"inventory":stock,
       "evidence_label":"merchant_stated_choice_assumption",
