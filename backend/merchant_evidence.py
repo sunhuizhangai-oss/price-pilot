@@ -48,6 +48,7 @@ def normalize_evidence(payload: dict) -> dict:
         if not isinstance(row,dict): continue
         costs.append({"quantity":row.get("quantity"),"unit_purchase_cost":row.get("unit_purchase_cost"),
           "freight_total":row.get("freight_total"),"other_variable_cost_per_unit":row.get("other_variable_cost_per_unit"),
+          "fee_rate_pct":row.get("fee_rate_pct"),"source_type":row.get("source_type","merchant_cost_record"),
           "currency":row.get("currency","CNY"),"purchase_date":row.get("purchase_date"),
           "verification_status":row.get("verification_status","unverified"),
           "is_simulated":bool(row.get("is_simulated",simulated))})
