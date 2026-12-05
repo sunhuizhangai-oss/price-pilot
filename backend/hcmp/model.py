@@ -190,6 +190,7 @@ def evaluate_portfolio(
             "expected_units_sold": round(total_sales, 6),
             "sell_through_rate": round(sell_through, 6) if sell_through is not None else None,
             "expected_ending_inventory": round(total_ending_inventory, 6),
+            "negative_ending_inventory": round(-total_ending_inventory, 6),
         },
         "limitations": [
             "V1.0a independently caps each SKU at its inventory; it does not reassign consumers after stockout.",
