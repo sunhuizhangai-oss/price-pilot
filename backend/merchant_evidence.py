@@ -69,7 +69,10 @@ def normalize_evidence(payload: dict) -> dict:
           "price_type":row.get("price_type") or "listed",
           "conditions":_text(row.get("conditions"),500),
           "exclusion_reason":_text(row.get("exclusion_reason"),500),
-          "reviewed_at":row.get("reviewed_at"),"is_simulated":bool(row.get("is_simulated",simulated))})
+          "reviewed_at":row.get("reviewed_at"),
+          "used_in_reference":bool(row.get("used_in_reference",False)),
+          "selected_price_evidence":bool(row.get("selected_price_evidence",False)),
+          "is_simulated":bool(row.get("is_simulated",simulated))})
     sales=[]
     for row in payload.get("SalesObservation",payload.get("sales_observations",[])) or []:
         if not isinstance(row,dict): continue
@@ -87,7 +90,11 @@ def normalize_evidence(payload: dict) -> dict:
           "stockout":bool(row.get("stockout",False)),
           "is_simulated":bool(row.get("is_simulated",False)),
           "source":_text(row.get("source"),100)})
-    exact_prices=[float(q["listed_price"]) for q in quotes if q.get("match_type")=="exact" and q.get("listed_price") is not None and q.get("currency")=="CNY"]
+    exact_prices=[float(q["listed_price"])+float(q["shipping_fee"]) for q in quotes
+      if q.get("match_type")=="exact" and q.get("listed_price") is not None
+      and q.get("shipping_fee") is not None and q.get("currency")=="CNY"
+      and q.get("price_type")=="public" and not q.get("exclusion_reason")
+      and not q.get("is_simulated")]
     exact_market_reference=sorted(exact_prices)[(len(exact_prices)-1)//2] if exact_prices else None
     return {"product":{"product_id":_text(product.get("product_id") or product.get("id"),100),
       "name":name,"category":_text(product.get("category"),80),"brand":_text(product.get("brand"),100),
