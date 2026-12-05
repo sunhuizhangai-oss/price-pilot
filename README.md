@@ -12,6 +12,9 @@ PricePilot 是面向小微企业经营者与初创创业者的 AI 定价决策�
 - `backend/cost_accounting.py`
 - `backend/cashflow_model.py`
 - 访谈式页面：`GET /finance`（主工作台“门店财务诊断”入口）
+- 多SKU：支持多个商品的独立售价、单位变动成本、手续费、月销售额/估计收入占比，按商品收入结构计算加权贡献毛益率和整店盈亏平衡。
+- 商品导入：支持多选李书赫原生商品JSON，自动读取已确认商品成本、手续费率、试卖售价/市场参考价和最近有记录月份销售额，导入后由店主核对。
+- API：`POST /api/finance/product-portfolio`
 - 可选NPV：老板自填期望年回报率，折现逐月经营现金流；同时展示现金NPV和扣除老板劳动机会成本后的经济NPV，不把回报率作为经营利息费用。
 - API：`/api/finance/cost-accounting`、`/api/finance/break-even`、`/api/finance/portfolio-break-even`、`/api/finance/initial-investment`、`/api/finance/payback`、`/api/finance/npv`
 
