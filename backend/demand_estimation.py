@@ -110,3 +110,29 @@ def build_elasticity_evidence(empirical: dict|None=None, comparable: dict|None=N
     return {"sources":sources,"recommended_status":"evidence_available" if sources else "no_elasticity_evidence",
       "rule":"不把挂牌价、商品属性或主观判断伪装成实证弹性；不同证据分别展示。未经验证不自动加权平均。",
       "next_step":"用可用弹性及其区间生成销量情景；积累本店真实成交数据后再更新。"}
+
+def forecast_price_scenarios(reference_price: float, reference_units: float, elasticity: float,
+                             candidate_prices: list, unit_variable_cost: float,
+                             fee_rate: float=0.0, inventory: float|None=None,
+                             evidence_label: str="user_assumption") -> dict:
+    vals=[float(reference_price),float(reference_units),float(elasticity),float(unit_variable_cost),float(fee_rate)]
+    if any(not isfinite(x) for x in vals) or reference_price<=0 or reference_units<0 or unit_variable_cost<0 or not 0<=fee_rate<1 or elasticity>0:
+        raise ValueError("需求预测输入不合法；弹性必须小于或等于0")
+    if not isinstance(candidate_prices,list) or not candidate_prices:
+        raise ValueError("请提供候选价格")
+    rows=[]
+    for raw in candidate_prices:
+        p=float(raw)
+        if not isfinite(p) or p<=0: raise ValueError("候选价格必须大于0")
+        demand=reference_units*(p/reference_price)**elasticity
+        sales=min(demand,float(inventory)) if inventory is not None else demand
+        ending=max(0,float(inventory)-sales) if inventory is not None else None
+        cm=p*(1-fee_rate)-unit_variable_cost
+        rows.append({"price":p,"expected_demand":demand,"expected_sales":sales,
+          "expected_ending_inventory":ending,"unit_contribution":cm,
+          "contribution_profit_before_fixed":cm*sales,
+          "revenue":p*sales,"feasible":cm>=0})
+    return {"model":"constant_elasticity_scenario_V1","reference_price":reference_price,
+      "reference_units":reference_units,"elasticity":elasticity,"evidence_label":evidence_label,
+      "is_empirically_estimated":evidence_label in {"observational_association_only","randomized_experiment"},
+      "results":rows,"notice":"销量为给定参考销量与弹性假设下的情景结果；观察性估计不是因果效应，售罄时需求可能被库存截断。"}
