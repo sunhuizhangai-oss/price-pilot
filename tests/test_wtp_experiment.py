@@ -61,6 +61,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(out["product"]["product_id"],"sku-1")
         self.assertEqual(out["product"]["store_sku"],"store-01")
         self.assertEqual(out["product"]["stated_unit_variable_cost"],90)
+        self.assertEqual(out["product"]["fee_rate_pct"],2)
         self.assertEqual(out["market_quotes"][0]["source_name"],"店铺A")
         self.assertEqual(out["market_reference"]["market_price_yuan"],199)
         self.assertEqual(out["demand_learning"]["groups"][0]["levels"][0]["n"],2)
