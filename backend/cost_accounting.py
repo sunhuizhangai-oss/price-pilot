@@ -113,3 +113,61 @@ def calculate_monthly_depreciation(cost: float, residual_value: float,
     if not isinstance(useful_life_months,int) or useful_life_months<=0:
         raise ValueError("使用年限必须为正整数月")
     return (cost-residual)/useful_life_months
+
+def calculate_portfolio_break_even(accounting: dict, product_mix: list[dict],
+                                   monthly_actual_revenue: float=0.0,
+                                   initial_investment: float=0.0,
+                                   recoverable_terminal_value: float=0.0,
+                                   lease_months_remaining: int|None=None) -> dict:
+    """Multi-product CVP using revenue-share-weighted contribution margin."""
+    if not isinstance(product_mix,list) or not product_mix:
+        raise ValueError("多商品经营必须提供商品组合")
+    shares=[]; weighted_cmr=0.0
+    for row in product_mix:
+        share=float(row.get("revenue_share",0))
+        cmr=float(row.get("contribution_margin_ratio",0))
+        if not isfinite(share) or share<0 or not isfinite(cmr) or cmr<0 or cmr>1:
+            raise ValueError("商品收入占比和贡献毛益率不合法")
+        shares.append(share); weighted_cmr+=share*cmr
+    if abs(sum(shares)-1.0)>0.01:
+        raise ValueError("商品收入占比之和应为100%（允许1个百分点误差）")
+    if weighted_cmr<=0:
+        raise ValueError("加权贡献毛益率必须大于0")
+    actual=float(monthly_actual_revenue)
+    invest=float(initial_investment); recovery=float(recoverable_terminal_value)
+    if any(not isfinite(x) or x<0 for x in (actual,invest,recovery)) or recovery>invest:
+        raise ValueError("销售额、初始投资或可回收金额不合法")
+    cash_fixed=float(accounting["monthly_fixed_cash_cost_total"])
+    economic_fixed=float(accounting["monthly_economic_fixed_cost"])
+    result={"model":"multi_product_break_even_V1",
+      "weighted_contribution_margin_ratio":weighted_cmr,
+      "cash_break_even_monthly_sales":cash_fixed/weighted_cmr,
+      "economic_break_even_monthly_sales":economic_fixed/weighted_cmr,
+      "actual_monthly_sales":actual,
+      "cash_safety_margin":(actual-cash_fixed/weighted_cmr)/actual if actual else None,
+      "economic_safety_margin":(actual-economic_fixed/weighted_cmr)/actual if actual else None,
+      "product_mix":product_mix,
+      "financing_cost_included":False}
+    if lease_months_remaining is not None:
+        if not isinstance(lease_months_remaining,int) or lease_months_remaining<=0:
+            raise ValueError("剩余租期必须为正整数月")
+        net_recovery=invest-recovery
+        required_monthly_contribution=economic_fixed+net_recovery/lease_months_remaining
+        result["investment_recovery_monthly_sales_target"]=required_monthly_contribution/weighted_cmr
+        result["investment_recovery_basis"]={"initial_investment":invest,
+          "terminal_recovery":recovery,"net_investment_to_recover":net_recovery,
+          "lease_months_remaining":lease_months_remaining,
+          "method":"未折现直线回收目标，不是NPV，也不是IRR"}
+    return result
+
+def derive_monthly_asset_depreciation(assets: list[dict]) -> dict:
+    """Straight-line depreciation for economic break-even; no financing charge."""
+    rows=[]; total=0.0
+    for asset in assets:
+        name=str(asset.get("name","未命名资产"))
+        monthly=calculate_monthly_depreciation(
+          asset.get("cost",0),asset.get("residual_value",0),asset.get("useful_life_months",0))
+        rows.append({"name":name,"monthly_depreciation":monthly})
+        total+=monthly
+    return {"assets":rows,"monthly_depreciation_total":total,
+      "notice":"折旧计入经济保本成本，但不作为当期现金流出；初始购置支出另在投资现金流中记录。"}
