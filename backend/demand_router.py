@@ -6,6 +6,7 @@ estimators are supportable from the supplied evidence and which are not.
 from __future__ import annotations
 from backend.demand_estimation import estimate_price_elasticity, build_elasticity_evidence
 from backend.hcmp.service import elasticities_from_mnl_fit
+from backend.merchant_demand_learning import estimate_trial_learning_elasticity
 
 def assess_demand_evidence(payload: dict) -> dict:
     if not isinstance(payload,dict): raise ValueError("请求必须是JSON对象")
@@ -14,6 +15,7 @@ def assess_demand_evidence(payload: dict) -> dict:
     market_quotes=payload.get("market_quotes") or []
     comparable_sales=payload.get("comparable_sales") or []
     survey=payload.get("survey_summary")
+    trial_learning=estimate_trial_learning_elasticity(payload.get("demand_learning"))
     merchant=payload.get("merchant_judgment")
     mnl_fit=payload.get("mnl_fit")
     market_opportunities=payload.get("market_opportunities") or {}
@@ -32,6 +34,12 @@ def assess_demand_evidence(payload: dict) -> dict:
       and not q.get("exclusion_reason") and q.get("match_type")=="exact"
       and q.get("listed_price") is not None for q in market_quotes)
     methods=[]
+    if trial_learning.get("n_estimable_groups",0):
+        methods.append({"method":"merchant_comparable_trial_periods","status":"available",
+          "evidence_label":"observed_trial_period_association","result":trial_learning})
+    elif payload.get("demand_learning"):
+        methods.append({"method":"merchant_comparable_trial_periods","status":"insufficient_data",
+          "evidence_label":"not_estimated","result":trial_learning})
     if empirical_ok:
         methods.append({"method":"own_sales_log_log","status":"available",
           "evidence_label":"observational_association_only","result":empirical})
@@ -68,7 +76,7 @@ def assess_demand_evidence(payload: dict) -> dict:
       "evidence_summary":{"own_sales_rows":len(observations),
         "comparable_sales_rows":len(comparable_sales),"market_quote_rows":len(market_quotes),
         "has_survey_summary":bool(survey),"has_merchant_judgment":bool(merchant),
-        "has_mnl_fit":bool(mnl_fit)},
+        "has_mnl_fit":bool(mnl_fit),"has_trial_learning":bool(payload.get("demand_learning"))},
       "recommended_policy":"按证据等级分别报告结果；不对不同来源的弹性简单平均。若无可识别需求证据，输出情景分析并明确参数未知。",
       "notices":["挂牌价格不是销量数据，只有挂牌价不能单独识别价格弹性。",
         "商品属性本身不能识别价格弹性。",
