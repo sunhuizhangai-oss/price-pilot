@@ -217,7 +217,7 @@ def dominates(a: dict, b: dict, objectives: Sequence[str]) -> bool:
 def pareto_frontier(
     evaluated: Sequence[dict],
     objectives: Sequence[str] = (
-        "contribution_profit", "expected_units_sold", "sell_through_rate"
+        "contribution_profit", "expected_units_sold", "negative_ending_inventory"
     ),
 ) -> list[dict]:
     if not evaluated:
