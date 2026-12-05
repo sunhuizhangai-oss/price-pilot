@@ -22,6 +22,7 @@ class MerchantDecisionTests(unittest.TestCase):
         self.assertEqual(result["model"],"HCMP_segmented_MNL_V1.0a")
         self.assertEqual(result["n_price_vectors"],3)
         self.assertEqual(result["evidence_label"],"merchant_stated_choice_assumption")
+        self.assertIsNone(result["inventory"]) # original purchase quantity is not assumed to be current stock
         self.assertTrue(result["human_approval_required"])
         self.assertTrue(result["pareto_portfolios"])
         matrix=result["mnl_price_elasticities_at_reference_price"]["aggregate_elasticities"]
