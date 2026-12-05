@@ -1,5 +1,8 @@
 import unittest
-from backend.agent_app import analyze
+import threading
+from urllib.request import urlopen
+from http.server import ThreadingHTTPServer
+from backend.agent_app import analyze, Handler
 
 class AgentAppTests(unittest.TestCase):
     def payload(self):
@@ -17,6 +20,20 @@ class AgentAppTests(unittest.TestCase):
             "inventory":30,
         }
 
+    def test_finance_interview_page_is_served(self):
+        server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        thread=threading.Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        try:
+            with urlopen(f"http://127.0.0.1:{server.server_port}/finance",timeout=3) as response:
+                html=response.read().decode("utf-8")
+                self.assertEqual(response.status,200)
+                self.assertIn("门店经营财务诊断",html)
+                self.assertIn("/api/finance/cost-accounting",html)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
     def test_returns_engine_based_candidates(self):
         result = analyze(self.payload())
         self.assertIn(result["recommended_price"], [599,699,799])
