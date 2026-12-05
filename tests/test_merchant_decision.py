@@ -20,7 +20,7 @@ class MerchantDecisionTests(unittest.TestCase):
             imported=save_evidence(normalize_evidence(payload),db)
             result=optimize_imported_garment(imported["import_id"],[169,189,209,229],db_path=db)
         self.assertEqual(result["model"],"HCMP_segmented_MNL_V1.0a")
-        self.assertEqual(result["n_price_vectors"],3)
+        self.assertEqual(result["n_price_vectors"],4)
         self.assertEqual(result["evidence_label"],"merchant_stated_choice_assumption")
         self.assertIsNone(result["inventory"]) # original purchase quantity is not assumed to be current stock
         self.assertTrue(result["human_approval_required"])
