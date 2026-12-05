@@ -82,6 +82,7 @@ def forecast_trial_price_scenarios(study: dict | None, unit_variable_cost: float
     if inventory is not None and (not isfinite(float(inventory)) or inventory<0):
         raise ValueError("库存不能为负数")
     estimated=estimate_trial_learning_elasticity(study)
+    price_scale=100.0 if isinstance(study,dict) and study.get("money_unit")=="fen" else 1.0
     results=[]
     for group in estimated["groups"]:
         elasticity=group.get("elasticity")
@@ -89,17 +90,18 @@ def forecast_trial_price_scenarios(study: dict | None, unit_variable_cost: float
         if elasticity is None or not ref:
             results.append({**group,"candidate_scenarios":[],"recommended_price":None})
             continue
-        observed=[x["price"] for x in group["levels"]]
+        observed=[x["price"]/price_scale for x in group["levels"]]
         lo,hi=min(observed),max(observed)
+        reference_price=float(ref["price"])/price_scale
         scenarios=[]
         for price in prices:
-            demand=float(ref["mean_units"])*(price/float(ref["price"]))**float(elasticity)
+            demand=float(ref["mean_units"])*(price/reference_price)**float(elasticity)
             sales=min(demand,float(inventory)) if inventory is not None else demand
             contribution_per_unit=price*(1-fee_rate)-unit_variable_cost
             in_range=lo<=price<=hi
             scenarios.append({"price":price,"expected_demand_per_comparable_period":demand,
               "expected_sales":sales,"expected_ending_inventory":max(0,float(inventory)-sales) if inventory is not None else None,
-              "contribution_per_unit":contribution_per_unit,
+              "reference_price":reference_price,"contribution_per_unit":contribution_per_unit,
               "expected_contribution_per_comparable_period":contribution_per_unit*sales,
               "within_observed_price_range":in_range,"extrapolation":not in_range,
               "feasible":contribution_per_unit>=0})
@@ -111,6 +113,8 @@ def forecast_trial_price_scenarios(study: dict | None, unit_variable_cost: float
     return {"model":"observed_trial_elasticity_price_scenarios_V1",
       "status":"estimated" if any(g.get("elasticity") is not None for g in results) else "insufficient_data",
       "groups":results,"unit_variable_cost":unit_variable_cost,"fee_rate":fee_rate,
+      "input_money_unit":study.get("money_unit","yuan") if isinstance(study,dict) else "unknown",
+      "scenario_money_unit":"yuan",
       "inventory":inventory,"recommendation_policy":"仅在已观察价格区间内、且贡献为正的候选价格中选择；区间外结果只展示为外推，不用于推荐。",
       "limitations":["这是可比试卖时段的观察性价格—销量关系，不是随机实验因果效应。",
         "聚合数据没有足够信息计算标准误或置信区间。",
