@@ -76,9 +76,9 @@ class HCMPModelTests(unittest.TestCase):
 
     def test_pareto_frontier(self):
         rows = [
-            {"objectives": {"contribution_profit": 100, "expected_units_sold": 10, "sell_through_rate": .5}},
-            {"objectives": {"contribution_profit": 90, "expected_units_sold": 12, "sell_through_rate": .8}},
-            {"objectives": {"contribution_profit": 80, "expected_units_sold": 8, "sell_through_rate": .4}},
+            {"objectives": {"contribution_profit": 100, "expected_units_sold": 10, "negative_ending_inventory": -10}},
+            {"objectives": {"contribution_profit": 90, "expected_units_sold": 12, "negative_ending_inventory": -5}},
+            {"objectives": {"contribution_profit": 80, "expected_units_sold": 8, "negative_ending_inventory": -15}},
         ]
         frontier = pareto_frontier(rows)
         self.assertEqual(len(frontier), 2)
