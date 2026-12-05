@@ -44,6 +44,10 @@ python examples/cold_start_demo.py
 
 These documents are research and product-design references, not evidence that PricePilot has already implemented or validated the described models. See each document for assumptions, evidence limitations, and implementation priorities.
 
+## 消费者支付意愿小实验（V1.1开发分支）
+
+新增商户证据标准化接口、三价格随机调查、匿名回答、Wilson 95%区间和店主独立经验调整。详见 [V1.1接入与实验说明](docs/V1.1_MERCHANT_INTAKE_WTP_EXPERIMENT.md)。启动 Agent 后访问 `/survey-admin`。该实验测量陈述购买意愿，不代表真实成交率。
+
 ## 当前项目阶段
 
 - 阶段：48 小时黑客马拉松 MVP
