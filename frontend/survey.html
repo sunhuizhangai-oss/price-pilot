@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PricePilot 消费者价格小调查</title>
+<style>
+body{font-family:system-ui,"Microsoft YaHei",sans-serif;background:#f4f7f4;color:#203329;margin:0;padding:24px}
+main{max-width:520px;margin:5vh auto;background:white;border:1px solid #e1e9e2;border-radius:18px;padding:24px}
+h1{font-size:23px}p{color:#617168;line-height:1.6}.price{font-size:38px;font-weight:800;color:#176442;margin:20px 0}
+button{width:100%;padding:14px;border:0;border-radius:10px;margin:7px 0;font-size:16px;font-weight:700;cursor:pointer}
+.yes{background:#176442;color:white}.no{background:#edf2ee;color:#30483a}.muted{font-size:12px}
+</style><main>
+<h1>帮我们做一个小调查</h1><p id="product">正在加载商品信息…</p>
+<div class="price" id="price">—</div><p>如果这件商品以这个价格出售，您现在有购买意愿吗？请按真实想法选择，没有购买义务。</p>
+<button class="yes" id="yes">愿意购买</button><button class="no" id="no">暂时不会购买</button>
+<p class="muted">本调查仅用于了解商品定价接受度，不收集姓名、电话等身份信息。调查结果为购买意愿，不代表实际成交。</p>
+<div id="done"></div></main>
+<script>
+const id=new URLSearchParams(location.search).get("experiment_id");
+let assigned=null, respondent=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
+async function call(path,data){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error||"请求失败");return j}
+(async()=>{try{if(!id)throw Error("调查链接缺少编号");assigned=await call("/api/survey/assign",{experiment_id:id});document.getElementById("product").textContent="商品："+assigned.product.name;document.getElementById("price").textContent="¥"+Number(assigned.assigned_price).toFixed(2)}catch(e){document.getElementById("product").textContent=e.message}})();
+async function answer(value){try{if(!assigned)throw Error("调查尚未加载");await call("/api/survey/respond",{experiment_id:id,respondent_id:respondent,assigned_price:assigned.assigned_price,would_buy:value});document.getElementById("done").textContent="感谢参与，回答已提交。";document.getElementById("yes").disabled=true;document.getElementById("no").disabled=true}catch(e){document.getElementById("done").textContent=e.message}}
+document.getElementById("yes").onclick=()=>answer(true);document.getElementById("no").onclick=()=>answer(false);
+</script></html>
