@@ -156,12 +156,16 @@ def calculate_portfolio_break_even(accounting: dict, product_mix: list[dict],
         if not isinstance(lease_months_remaining,int) or lease_months_remaining<=0:
             raise ValueError("剩余租期必须为正整数月")
         net_recovery=invest-recovery
-        required_monthly_contribution=economic_fixed+net_recovery/lease_months_remaining
+        # Recover initial investment separately. Do not add depreciation here:
+        # the principal/asset outlay is already included in net investment recovery.
+        # Adding depreciation again would double count fixed-asset investment.
+        owner_labor=float(accounting["owner_labor_opportunity_cost"])
+        required_monthly_contribution=cash_fixed+owner_labor+net_recovery/lease_months_remaining
         result["investment_recovery_monthly_sales_target"]=required_monthly_contribution/weighted_cmr
         result["investment_recovery_basis"]={"initial_investment":invest,
           "terminal_recovery":recovery,"net_investment_to_recover":net_recovery,
           "lease_months_remaining":lease_months_remaining,
-          "method":"未折现直线回收目标，不是NPV，也不是IRR"}
+          "method":"现金固定费用+老板劳动机会成本+净初始投资/剩余租期；未折现，不是NPV或IRR；不重复计入折旧"}
     return result
 
 def derive_monthly_asset_depreciation(assets: list[dict]) -> dict:
