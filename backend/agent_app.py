@@ -17,7 +17,7 @@ from backend.hcmp.service import calculate_price_elasticities, elasticities_from
 from backend.demand_router import assess_demand_evidence
 from backend.model_evaluation import evaluate_demand_models
 from backend.cost_accounting import calculate_cost_accounting, calculate_break_even, calculate_portfolio_break_even, calculate_monthly_depreciation, derive_monthly_asset_depreciation
-from backend.cashflow_model import calculate_initial_investment, calculate_undiscounted_payback
+from backend.cashflow_model import calculate_initial_investment, calculate_undiscounted_payback, calculate_npv
 
 
 # Backward-compatible deterministic API retained for V0.1 callers and tests.
@@ -93,6 +93,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/finance/depreciation":lambda p:derive_monthly_asset_depreciation(p.get("assets") or []),
             "/api/finance/initial-investment":lambda p:calculate_initial_investment(p),
             "/api/finance/payback":lambda p:calculate_undiscounted_payback(p.get("initial_investment") or {},p.get("monthly_operating_cash_flows") or [],p.get("terminal_recoveries"),p.get("monthly_owner_opportunity_cost",0)),
+            "/api/finance/npv":lambda p:calculate_npv(p.get("initial_investment") or {},p.get("monthly_operating_cash_flows") or [],p.get("monthly_owner_opportunity_cost",0),p.get("expected_annual_return_rate"),p.get("terminal_recoveries")),
             "/api/evidence/normalize":lambda p:normalize_evidence(p),
             "/api/evidence/import":lambda p:save_evidence(normalize_evidence(p)),
             "/api/evidence/get":lambda p:load_evidence(p.get("import_id","")),
