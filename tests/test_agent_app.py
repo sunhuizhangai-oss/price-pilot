@@ -76,6 +76,31 @@ class AgentAppTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             thread.join(timeout=2)
+    def test_multi_sku_finance_api_returns_observed_mix_and_break_even(self):
+        server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        thread=threading.Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        try:
+            payload={"accounting":{"monthly_fixed_cash_cost_total":8000,
+              "monthly_economic_fixed_cost":10000,"owner_labor_opportunity_cost":2000},
+              "products":[
+                {"name":"上衣","average_selling_price":200,"unit_variable_costs":{"purchase":100},
+                 "sales_fee_rate":0.02,"monthly_revenue":30000},
+                {"name":"裤子","average_selling_price":150,"unit_variable_costs":{"purchase":60},
+                 "sales_fee_rate":0.02,"monthly_revenue":20000}],
+              "initial_investment":100000,"recoverable_terminal_value":20000,"lease_months_remaining":20}
+            request=Request(f"http://127.0.0.1:{server.server_port}/api/finance/product-portfolio",
+              data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"},method="POST")
+            with urlopen(request,timeout=3) as response:
+                result=json.loads(response.read().decode())
+                self.assertEqual(response.status,200)
+                self.assertEqual(result["mix_basis"],"observed_sku_monthly_revenue")
+                self.assertAlmostEqual(result["products"][0]["revenue_share"],0.6)
+                self.assertGreater(result["economic_break_even_monthly_sales"],result["cash_break_even_monthly_sales"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
     def test_returns_engine_based_candidates(self):
         result = analyze(self.payload())
         self.assertIn(result["recommended_price"], [599,699,799])
