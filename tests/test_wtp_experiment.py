@@ -11,7 +11,7 @@ class WTPExperimentTests(unittest.TestCase):
     def test_random_assignment_and_analysis(self):
         for i in range(60):
             a=assign_price(self.exp["experiment_id"],self.db)
-            submit_response(self.exp["experiment_id"],str(i),a["assigned_price"],i%3!=0,db_path=self.db)
+            submit_response(self.exp["experiment_id"],a["respondent_id"],a["assigned_price"],i%3!=0,db_path=self.db)
         out=analyze_experiment(self.exp["experiment_id"],0.05,100,self.db)
         self.assertEqual(out["total_responses"],60)
         self.assertEqual(len(out["price_groups"]),3)
