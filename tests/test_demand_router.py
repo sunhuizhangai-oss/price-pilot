@@ -8,6 +8,13 @@ class DemandRouterTests(unittest.TestCase):
         self.assertEqual(out["methods"][0]["method"],"market_price_reference")
         self.assertIn("price_band_only",out["methods"][0]["status"])
         self.assertTrue(any("不能单独识别" in x for x in out["notices"]))
+    def test_simulated_sales_and_excluded_quotes_do_not_count_as_empirical_evidence(self):
+        out=assess_demand_evidence({
+          "sales_observations":[{"actual_price":100+i,"units_sold":10,"is_simulated":True} for i in range(15)],
+          "market_quotes":[{"match_type":"exact","listed_price":199,"is_simulated":True},
+                           {"match_type":"exact","listed_price":189,"exclusion_reason":"会员专享"}]})
+        self.assertFalse(any(x["method"]=="own_sales_log_log" and x["status"]=="available" for x in out["methods"]))
+        self.assertFalse(any(x["method"]=="market_price_reference" for x in out["methods"]))
     def test_owner_judgment_is_separate_prior(self):
         out=assess_demand_evidence({"merchant_judgment":{"elasticity":-1.4,"reason":"店主经验"}})
         row=next(x for x in out["methods"] if x["method"]=="merchant_judgment")
