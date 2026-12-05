@@ -71,8 +71,8 @@ class CostAccountingTests(unittest.TestCase):
         accounting=calculate_cost_accounting({"owner_labor":{"input_mode":"exclude"},"monthly_fixed_costs":{"rent":1000}})
         out=calculate_product_portfolio(accounting,[
           {"name":"正常商品","average_selling_price":100,"unit_variable_costs":{"purchase":50},"revenue_share":.5},
-          {"name":"亏损商品","average_selling_price":100,"unit_variable_costs":{"purchase":120},"revenue_share":.5}])
-        self.assertAlmostEqual(out["weighted_contribution_margin_ratio"],-.1)
+          {"name":"亏损商品","average_selling_price":100,"unit_variable_costs":{"purchase":160},"revenue_share":.5}])
+        self.assertAlmostEqual(out["weighted_contribution_margin_ratio"],-.05)
         self.assertEqual(out["status"],"no_positive_contribution")
     def test_multi_sku_requires_valid_mix_when_no_sales_history(self):
         accounting=calculate_cost_accounting({"owner_labor":{"input_mode":"exclude"}})
