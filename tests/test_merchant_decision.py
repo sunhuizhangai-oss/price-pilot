@@ -8,7 +8,7 @@ class MerchantDecisionTests(unittest.TestCase):
         payload={
           "Product":{"id":"sku-1","name":"羊毛针织衫","purchase_quantity":20,
             "purchase_per_piece_yuan":85,"other_variable_cost_per_piece_yuan":3,
-            "fee_rate_pct":2,"attributes":"羊毛80%"},
+            "stated_unit_variable_cost_yuan":90,"fee_rate_pct":2,"attributes":"羊毛80%"},
           "MarketQuote":[{"id":"peer1","source":"同款A","url":"https://example.com",
             "match_type":"exact","listing_price_yuan":199,"shipping_yuan":0}],
           "competition_scenario":{"assumptions":{"reference":18900,"groups":[
@@ -20,6 +20,7 @@ class MerchantDecisionTests(unittest.TestCase):
             imported=save_evidence(normalize_evidence(payload),db)
             result=optimize_imported_garment(imported["import_id"],[169,189,209,229],db_path=db)
         self.assertEqual(result["model"],"HCMP_segmented_MNL_V1.0a")
+        self.assertEqual(result["unit_variable_cost_yuan"],90)
         self.assertEqual(result["n_price_vectors"],4)
         self.assertEqual(result["evidence_label"],"merchant_stated_choice_assumption")
         self.assertIsNone(result["inventory"]) # original purchase quantity is not assumed to be current stock
