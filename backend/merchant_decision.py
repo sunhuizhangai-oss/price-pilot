@@ -6,7 +6,7 @@ into MNL anchor utilities. Results inherit the subjective/simulation status
 of those assumptions; they are not estimated consumer demand.
 """
 from __future__ import annotations
-from math import log, log2, isfinite
+from math import log, isfinite
 from backend.hcmp import ConsumerSegment, ProductAlternative, enumerate_price_portfolios, price_elasticity_matrix
 from backend.merchant_evidence import load_evidence
 
@@ -59,7 +59,7 @@ def optimize_imported_garment(import_id: str, candidate_prices_yuan: list[float]
         counts=g.get("counts") or {}
         opportunities=own+outside+sum(max(0,float(counts.get(oid,0))) for oid in offer_map)
         if opportunities<=0: continue
-        lam=log2/(half/100.0) # half is cents; convert to yuan
+        lam=log(2.0)/(half/100.0) # half is cents; convert to yuan
         weights={}
         for oid,row in offer_map.items():
             count=float(counts.get(oid,0))
