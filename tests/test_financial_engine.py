@@ -18,6 +18,9 @@ class CostAccountingTests(unittest.TestCase):
         self.assertEqual(out["monthly_economic_fixed_cost"],14500)
         self.assertIn("owner_interview",out["owner_labor_basis"])
         self.assertEqual(out["excluded_financing_costs"],["借款利息","库存资金占用利息","股权资本机会成本","WACC资本收费"])
+    def test_missing_owner_interview_is_not_silently_treated_as_zero(self):
+        with self.assertRaises(ValueError):
+            calculate_cost_accounting({"monthly_fixed_costs":{"rent":5000}})
     def test_owner_can_enter_monthly_opportunity_cost_directly(self):
         out=calculate_cost_accounting({"owner_labor":{"input_mode":"monthly_opportunity_cost","monthly_opportunity_cost":7000}})
         self.assertEqual(out["owner_labor_opportunity_cost"],7000)
