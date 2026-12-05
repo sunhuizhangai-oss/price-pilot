@@ -15,6 +15,14 @@ class DemandRouterTests(unittest.TestCase):
                            {"match_type":"exact","listed_price":189,"exclusion_reason":"会员专享"}]})
         self.assertFalse(any(x["method"]=="own_sales_log_log" and x["status"]=="available" for x in out["methods"]))
         self.assertFalse(any(x["method"]=="market_price_reference" for x in out["methods"]))
+    def test_native_trial_learning_produces_separately_labeled_observed_elasticity(self):
+        study={"groups":[{"store":"甲店","label":"工作日晚间","sku":"sku-1","levels":[
+          {"price":10000,"n":2,"meanUnits":10},
+          {"price":11000,"n":2,"meanUnits":10*(1.1**-1.5)}]}]}
+        out=assess_demand_evidence({"demand_learning":study})
+        row=next(x for x in out["methods"] if x["method"]=="merchant_comparable_trial_periods")
+        self.assertEqual(row["evidence_label"],"observed_trial_period_association")
+        self.assertAlmostEqual(row["result"]["groups"][0]["elasticity"],-1.5,places=8)
     def test_owner_judgment_is_separate_prior(self):
         out=assess_demand_evidence({"merchant_judgment":{"elasticity":-1.4,"reason":"店主经验"}})
         row=next(x for x in out["methods"] if x["method"]=="merchant_judgment")
