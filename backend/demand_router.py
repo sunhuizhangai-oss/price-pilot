@@ -9,7 +9,8 @@ from backend.hcmp.service import elasticities_from_mnl_fit
 
 def assess_demand_evidence(payload: dict) -> dict:
     if not isinstance(payload,dict): raise ValueError("请求必须是JSON对象")
-    observations=payload.get("sales_observations") or []
+    observations=[r for r in (payload.get("sales_observations") or [])
+      if isinstance(r,dict) and not r.get("is_simulated")]
     market_quotes=payload.get("market_quotes") or []
     comparable_sales=payload.get("comparable_sales") or []
     survey=payload.get("survey_summary")
@@ -27,8 +28,9 @@ def assess_demand_evidence(payload: dict) -> dict:
     comparable_supported=any(
       isinstance(r,dict) and r.get("actual_price") is not None and
       r.get("units_sold") is not None for r in comparable_sales)
-    has_exact_quote=any(isinstance(q,dict) and q.get("match_type")=="exact" and
-      q.get("listed_price") is not None for q in market_quotes)
+    has_exact_quote=any(isinstance(q,dict) and not q.get("is_simulated")
+      and not q.get("exclusion_reason") and q.get("match_type")=="exact"
+      and q.get("listed_price") is not None for q in market_quotes)
     methods=[]
     if empirical_ok:
         methods.append({"method":"own_sales_log_log","status":"available",
