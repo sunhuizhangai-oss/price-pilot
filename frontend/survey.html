@@ -15,9 +15,9 @@ button{width:100%;padding:14px;border:0;border-radius:10px;margin:7px 0;font-siz
 <div id="done"></div></main>
 <script>
 const id=new URLSearchParams(location.search).get("experiment_id");
-let assigned=null, respondent=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
+let assigned=null;
 async function call(path,data){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error||"请求失败");return j}
 (async()=>{try{if(!id)throw Error("调查链接缺少编号");assigned=await call("/api/survey/assign",{experiment_id:id});document.getElementById("product").textContent="商品："+assigned.product.name;document.getElementById("price").textContent="¥"+Number(assigned.assigned_price).toFixed(2)}catch(e){document.getElementById("product").textContent=e.message}})();
-async function answer(value){try{if(!assigned)throw Error("调查尚未加载");await call("/api/survey/respond",{experiment_id:id,respondent_id:respondent,assigned_price:assigned.assigned_price,would_buy:value});document.getElementById("done").textContent="感谢参与，回答已提交。";document.getElementById("yes").disabled=true;document.getElementById("no").disabled=true}catch(e){document.getElementById("done").textContent=e.message}}
+async function answer(value){try{if(!assigned)throw Error("调查尚未加载");await call("/api/survey/respond",{experiment_id:id,respondent_id:assigned.respondent_id,assigned_price:assigned.assigned_price,would_buy:value});document.getElementById("done").textContent="感谢参与，回答已提交。";document.getElementById("yes").disabled=true;document.getElementById("no").disabled=true}catch(e){document.getElementById("done").textContent=e.message}}
 document.getElementById("yes").onclick=()=>answer(true);document.getElementById("no").onclick=()=>answer(false);
 </script></html>
