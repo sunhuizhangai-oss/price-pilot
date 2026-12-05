@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parent.parent
 HTML=ROOT/"frontend"/"ui-v1.html"
 SURVEY_HTML=ROOT/"frontend"/"survey.html"
 from backend.wtp_experiment import create_experiment, assign_price, submit_response, analyze_experiment, suggest_test_prices
-from backend.merchant_evidence import normalize_evidence, save_evidence
+from backend.merchant_evidence import normalize_evidence, save_evidence, load_evidence
 from backend.demand_estimation import estimate_price_elasticity, build_elasticity_evidence, forecast_price_scenarios
 from backend.hcmp.service import calculate_price_elasticities, elasticities_from_mnl_fit
 from backend.demand_router import assess_demand_evidence
@@ -81,6 +81,17 @@ class Handler(BaseHTTPRequestHandler):
             "/api/agent/message":lambda p:handle_message(p.get("session_id"),p.get("message",""),p.get("action","message"),p.get("extra")),
             "/api/evidence/normalize":lambda p:normalize_evidence(p),
             "/api/evidence/import":lambda p:save_evidence(normalize_evidence(p)),
+            "/api/evidence/get":lambda p:load_evidence(p.get("import_id","")),
+            "/api/evidence/analyze-demand":lambda p:(lambda d:assess_demand_evidence({
+                "sales_observations":d.get("sales_observations",[]),
+                "market_quotes":d.get("market_quotes",[]),
+                "comparable_sales":p.get("comparable_sales",[]),
+                "survey_summary":p.get("survey_summary"),
+                "merchant_judgment":p.get("merchant_judgment"),
+                "mnl_fit":p.get("mnl_fit"),
+                "market_opportunities":p.get("market_opportunities",{}),
+                "alternatives":p.get("alternatives",[])
+            }))(load_evidence(p.get("import_id",""))),
             "/api/demand/assess":lambda p:assess_demand_evidence(p),
             "/api/models/evaluate":lambda p:evaluate_demand_models(p.get("rows") or [],p.get("model_predictions") or {}),
             "/api/demand/estimate":lambda p:estimate_price_elasticity(p.get("observations") or []),
