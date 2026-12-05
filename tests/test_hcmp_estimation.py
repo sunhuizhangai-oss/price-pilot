@@ -8,10 +8,10 @@ class HCMPMnlEstimationTests(unittest.TestCase):
     def setUp(self):
         self.truth = {
             "price_sensitive": {"coefficients": {
-                "intercept": 0.0, "price": -0.012,
+                "intercept": 0.0, "price": -1.2,
                 "warmth": 0.7, "service": 0.1}},
             "quality_oriented": {"coefficients": {
-                "intercept": 0.0, "price": -0.006,
+                "intercept": 0.0, "price": -0.6,
                 "warmth": 1.2, "service": 0.2}},
         }
         self.design = generate_randomized_design_tasks(
