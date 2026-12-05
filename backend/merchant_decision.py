@@ -36,7 +36,10 @@ def optimize_imported_garment(import_id: str, candidate_prices_yuan: list[float]
     fee_rate=float(fee_pct or 0)/100.0
     if not 0<=fee_rate<1: raise ValueError("手续费率必须在0%至100%之间")
     unit_cost=purchase+other
-    stock_raw=product.get("purchase_quantity")
+    # Purchase quantity is not necessarily current on-hand inventory.
+    # Only use an explicitly supplied current stock or the merchant's saved
+    # competition-scenario stock assumption.
+    stock_raw=product.get("current_inventory",product.get("inventory_units",scenario.get("stock")))
     stock=int(stock_raw) if stock_raw is not None else None
     if stock is not None and stock<0: raise ValueError("库存不能为负数")
     # Merchant-entered competitive assumptions are keyed by native offer IDs.
