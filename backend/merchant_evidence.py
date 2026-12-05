@@ -57,9 +57,10 @@ def normalize_evidence(payload: dict) -> dict:
         if not isinstance(row,dict): continue
         match=row.get("match_type","unverified")
         if match not in {"exact","similar","unverified","incomparable"}: match="unverified"
-        quotes.append({"source_name":_text(row.get("source_name"),120),
+        quotes.append({"source_name":_text(row.get("source_name") or row.get("source"),120),
           "source_url":_text(row.get("source_url") or row.get("url"),1000),
-          "title":_text(row.get("title") or row.get("source"),300),
+          "title":_text(row.get("title") or row.get("excerpt") or row.get("source"),300),
+          "excerpt":_text(row.get("excerpt"),2000),
           "listed_price":row.get("listed_price",row.get("listing_price_yuan")),
           "promotion_price":row.get("promotion_price",row.get("member_price_yuan")),
           "shipping_fee":row.get("shipping_fee",row.get("shipping_yuan")),
@@ -90,6 +91,7 @@ def normalize_evidence(payload: dict) -> dict:
           "promotion_flag":bool(row.get("promotion_flag",False)),
           "stockout":bool(row.get("stockout",False)),
           "is_simulated":bool(row.get("is_simulated",False)),
+          "trial_period":row.get("trial_period") or row.get("trial_period"),
           "source":_text(row.get("source"),100)})
     exact_prices=[float(q["listed_price"])+float(q["shipping_fee"]) for q in quotes
       if q.get("match_type")=="exact" and q.get("listed_price") is not None
@@ -110,6 +112,7 @@ def normalize_evidence(payload: dict) -> dict:
       "attribute_evidence":clean_attrs,"cost_records":costs,"market_quotes":quotes,
       "sales_observations":sales,
       "trial_plan":payload.get("TrialPlan") or payload.get("trial_plan"),
+      "demand_learning":payload.get("demand_learning") or (payload.get("TrialPlan") or {}).get("reference",{}).get("demand_learning"),
       "competition_scenario":payload.get("competition_scenario") or payload.get("competitionScenario"),
       "imported_at":datetime.now(timezone.utc).isoformat(),
       "exact_market_reference":exact_market_reference,
