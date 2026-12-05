@@ -35,7 +35,9 @@ def optimize_imported_garment(import_id: str, candidate_prices_yuan: list[float]
     fee_pct=cost_row.get("fee_rate_pct")
     fee_rate=float(fee_pct or 0)/100.0
     if not 0<=fee_rate<1: raise ValueError("手续费率必须在0%至100%之间")
-    unit_cost=purchase+other
+    stated_total=product.get("stated_unit_variable_cost")
+    unit_cost=float(stated_total) if stated_total is not None else purchase+other
+    if not isfinite(unit_cost) or unit_cost<0: raise ValueError("已确认单位变动成本不合法")
     # Purchase quantity is not necessarily current on-hand inventory.
     # Only use an explicitly supplied current stock or the merchant's saved
     # competition-scenario stock assumption.
