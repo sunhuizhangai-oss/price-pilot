@@ -49,8 +49,6 @@ def optimize_imported_garment(import_id: str, candidate_prices_yuan: list[float]
           product_id=oid,price=float(cents)/100.0,
           attributes={f"anchor_{oid}":1.0},is_own=False,
           evidence_label="external_observation"))
-    if not competitor_alts:
-        raise ValueError("竞争情景没有可用的已核对竞品报价")
     segments=[]
     for index,g in enumerate(groups):
         own=float(g.get("own",0)); outside=float(g.get("outside",0)); half=float(g.get("half",0))
