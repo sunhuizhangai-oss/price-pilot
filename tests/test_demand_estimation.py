@@ -16,6 +16,11 @@ class DemandElasticityTests(unittest.TestCase):
         rows[0]["stockout"]=True
         out=estimate_price_elasticity(rows)
         self.assertEqual(out["excluded"]["stockout"],1)
+    def test_simulated_sales_are_excluded_from_empirical_estimation(self):
+        rows=[{"actual_price":10+i,"units_sold":20-i/2,"is_simulated":True} for i in range(15)]
+        out=estimate_price_elasticity(rows)
+        self.assertEqual(out["status"],"insufficient_data")
+        self.assertEqual(out["excluded"]["simulated"],15)
     def test_insufficient_price_variation(self):
         rows=[{"actual_price":10,"units_sold":10+i} for i in range(15)]
         self.assertEqual(estimate_price_elasticity(rows)["status"],"insufficient_data")
