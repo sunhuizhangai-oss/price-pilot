@@ -112,6 +112,7 @@ def normalize_evidence(payload: dict) -> dict:
       "attribute_evidence":clean_attrs,"cost_records":costs,"market_quotes":quotes,
       "sales_observations":sales,
       "trial_plan":payload.get("TrialPlan") or payload.get("trial_plan"),
+      "market_reference":payload.get("market_reference"),
       "demand_learning":payload.get("demand_learning") or (payload.get("TrialPlan") or {}).get("reference",{}).get("demand_learning"),
       "competition_scenario":payload.get("competition_scenario") or payload.get("competitionScenario"),
       "imported_at":datetime.now(timezone.utc).isoformat(),
