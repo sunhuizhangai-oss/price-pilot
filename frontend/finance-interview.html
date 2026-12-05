@@ -37,6 +37,8 @@ label{display:block;font-size:13px;color:#475467;margin:10px 0 5px}input,select{
 <div><label>商品进货成本（元/件）</label><input id="purchase" type="number" min="0" value="0"></div>
 <div><label>包装成本（元/件）</label><input id="packaging" type="number" min="0" value="0"></div>
 <div><label>物流等其他变动成本（元/件）</label><input id="freight" type="number" min="0" value="0"></div>
+<div><label>预计滞销/清仓损失（分摊到每件销售，元）</label><input id="markdownLoss" type="number" min="0" value="0"></div>
+<div><label>预计退货处理及不可回收损失（元/件）</label><input id="returnLoss" type="number" min="0" value="0"></div>
 <div><label>其他变动成本（元/件）</label><input id="otherVariable" type="number" min="0" value="0"></div>
 <div><label>支付/平台手续费率（%）</label><input id="fee" type="number" min="0" max="99.99" step=".01" value="0"></div>
 <div><label>代表商品平均售价（元）</label><input id="price" type="number" min=".01" value="150"></div>
@@ -71,6 +73,8 @@ $("calculate").onclick=async()=>{
  const btn=$("calculate");btn.disabled=true;btn.textContent="正在计算…";
  try{
   const mode=$("ownerMode").value;
+  if(mode==="monthly_opportunity_cost" && $("ownerCost").value.trim()==="")throw new Error("请填写你自己估计的每月劳动机会成本，或明确选择暂不计入。");
+  if(mode==="hourly" && ["ownerHours","ownerDays","ownerWage"].some(id=>$(id).value.trim()===""))throw new Error("请完整填写每天工时、每月工作天数和你自己估计的替代时薪。");
   const owner=mode==="monthly_opportunity_cost"?{input_mode:mode,monthly_opportunity_cost:num("ownerCost")}:mode==="hourly"?{input_mode:mode,hours_per_day:num("ownerHours"),days_per_month:num("ownerDays"),opportunity_cost_per_hour:num("ownerWage")}:{input_mode:"exclude"};
   const assets=[
    {name:"装修",cost:num("renovation"),residual_value:num("renovationResidual"),useful_life_months:num("renovationLife")},
@@ -80,7 +84,7 @@ $("calculate").onclick=async()=>{
   const accounting=await post("/api/finance/cost-accounting",{
    owner_labor:owner,monthly_fixed_costs:{rent:num("rent"),employee_wages:num("wages"),utilities:num("utilities"),marketing:num("marketing"),maintenance:num("maintenance"),other:num("otherFixed")},
    monthly_depreciation:{renovation:depreciation.assets.find(a=>a.name==="装修")?.monthly_depreciation||0,fixtures:depreciation.assets.find(a=>a.name==="家具设备")?.monthly_depreciation||0},
-   unit_variable_costs:{purchase:num("purchase"),packaging:num("packaging"),freight:num("freight"),other:num("otherVariable")},sales_fee_rate:num("fee")/100
+   unit_variable_costs:{purchase:num("purchase"),packaging:num("packaging"),freight:num("freight"),expected_markdown_loss:num("markdownLoss"),expected_return_loss:num("returnLoss"),other:num("otherVariable")},sales_fee_rate:num("fee")/100
   });
   const be=await post("/api/finance/break-even",{accounting,average_selling_price:num("price"),monthly_sales_revenue:num("revenue")});
   const inv=await post("/api/finance/initial-investment",{renovation:num("renovation"),transfer_fee_nonrecoverable:num("transfer"),fixtures:num("equipment"),opening_setup:num("opening"),refundable_deposit:num("deposit"),opening_inventory_working_capital:num("inventory")});
