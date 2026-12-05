@@ -301,3 +301,63 @@ def enumerate_price_portfolios(
             "No fitted consumer parameters are included; use simulated or explicitly sourced parameters.",
         ],
     }
+def price_elasticity_matrix(
+    segments: Sequence[ConsumerSegment],
+    alternatives: Sequence[ProductAlternative],
+) -> dict:
+    """Compute own- and cross-price elasticities implied by the fitted/specified MNL.
+
+    These are local model-implied elasticities at the supplied price vector,
+    not empirically identified causal elasticities. Segment-level price
+    sensitivity is assumed common across alternatives within each segment.
+    """
+    if not segments or not alternatives:
+        raise ValueError("segments and alternatives are required")
+    ids=[a.product_id for a in alternatives]
+    if len(ids)!=len(set(ids)):
+        raise ValueError("product_id values must be unique")
+    total_demand={pid:0.0 for pid in ids}
+    derivatives={(j,k):0.0 for j in ids for k in ids}
+    segment_results=[]
+    for segment in segments:
+        probs=choice_probabilities(segment,alternatives)["alternatives"]
+        p={row["product_id"]:row["choice_probability"] for row in probs}
+        lam=segment.price_sensitivity
+        for j in ids:
+            total_demand[j]+=segment.market_opportunities*p[j]
+            for k in ids:
+                delta=1.0 if j==k else 0.0
+                # d P_j / d price_k = -lambda * P_j * (I[j=k] - P_k)
+                derivatives[(j,k)]+=segment.market_opportunities*(-lam)*p[j]*(delta-p[k])
+        matrix={}
+        for j in ids:
+            matrix[j]={}
+            for k in ids:
+                if p[j]<=0:
+                    matrix[j][k]=None
+                else:
+                    matrix[j][k]=round(alternatives[ids.index(k)].price*(
+                        -lam*((1.0 if j==k else 0.0)-p[k])),8)
+        segment_results.append({"segment_id":segment.segment_id,
+          "market_opportunities":segment.market_opportunities,
+          "choice_probabilities":p,"elasticities":matrix,
+          "evidence_label":segment.evidence_label})
+    aggregate={}
+    for j in ids:
+        aggregate[j]={}
+        for k in ids:
+            if total_demand[j]<=0:
+                aggregate[j][k]=None
+            else:
+                aggregate[j][k]=round(alternatives[ids.index(k)].price*
+                    derivatives[(j,k)]/total_demand[j],8)
+    return {"model":"HCMP_MNL_local_price_elasticities_V1",
+      "product_ids":ids,"expected_demand":{k:round(v,6) for k,v in total_demand.items()},
+      "aggregate_elasticities":aggregate,"segment_results":segment_results,
+      "interpretation":{"diagonal":"own-price elasticity; normally negative",
+        "off_diagonal":"cross-price elasticity; positive means substitution under this MNL specification"},
+      "limitations":["These are local elasticities implied by the supplied MNL parameters, not independent empirical estimates.",
+        "If segment parameters are simulated or manually specified, elasticities inherit that evidence status.",
+        "The current MNL uses a common linear price coefficient within each segment.",
+        "MNL IIA structure may impose restrictive substitution patterns; validate against observed choices.",
+        "Inventory caps and stockout reallocation are not included in this local derivative."]}
