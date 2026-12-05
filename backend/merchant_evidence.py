@@ -93,6 +93,9 @@ def normalize_evidence(payload: dict) -> dict:
           "is_simulated":bool(row.get("is_simulated",False)),
           "trial_period":row.get("trial_period") or row.get("trial_period"),
           "source":_text(row.get("source"),100)})
+    trial_plan=payload.get("TrialPlan") or payload.get("trial_plan") or {}
+    reference_trial=trial_plan.get("reference") or {}
+    demand_learning=payload.get("demand_learning") or reference_trial.get("demand_learning")
     exact_prices=[float(q["listed_price"])+float(q["shipping_fee"]) for q in quotes
       if q.get("match_type")=="exact" and q.get("listed_price") is not None
       and q.get("shipping_fee") is not None and q.get("currency")=="CNY"
@@ -111,9 +114,9 @@ def normalize_evidence(payload: dict) -> dict:
       "is_simulated":simulated,"data_source":_text(product.get("data_source"),60)},
       "attribute_evidence":clean_attrs,"cost_records":costs,"market_quotes":quotes,
       "sales_observations":sales,
-      "trial_plan":payload.get("TrialPlan") or payload.get("trial_plan"),
+      "trial_plan":trial_plan,
       "market_reference":payload.get("market_reference"),
-      "demand_learning":payload.get("demand_learning") or (payload.get("TrialPlan") or {}).get("reference",{}).get("demand_learning"),
+      "demand_learning":demand_learning,
       "competition_scenario":payload.get("competition_scenario") or payload.get("competitionScenario"),
       "imported_at":datetime.now(timezone.utc).isoformat(),
       "exact_market_reference":exact_market_reference,
