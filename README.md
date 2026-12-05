@@ -11,6 +11,7 @@ PricePilot 是面向小微企业经营者与初创创业者的 AI 定价决策�
 - [金融经营引擎口径与数据采集规范](docs/FINANCIAL_ENGINE_V1.md)
 - `backend/cost_accounting.py`
 - `backend/cashflow_model.py`
+- 访谈式页面：`GET /finance`（主工作台“门店财务诊断”入口）
 - API：`/api/finance/cost-accounting`、`/api/finance/break-even`、`/api/finance/portfolio-break-even`、`/api/finance/initial-investment`、`/api/finance/payback`
 
 ## 数学模型与计算引擎
