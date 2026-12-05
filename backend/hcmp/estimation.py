@@ -12,7 +12,7 @@ def _softmax(u):
 
 
 def _row(alt, features):
-    return [1.0,float(alt["price"])]+[float((alt.get("attributes") or {}).get(k,0.0)) for k in features]
+    return [1.0,float(alt["price"])/100.0]+[float((alt.get("attributes") or {}).get(k,0.0)) for k in features]
 
 
 def _loss_grad(tasks, theta, features, l2):
@@ -70,11 +70,11 @@ def fit_segmented_mnl(tasks: Sequence[dict], feature_names: Sequence[str],
             if not accepted:
                 converged=norm<1e-5; break
         final_loss,final_grad=_loss_grad(group,theta,features,l2)
-        coeff={"intercept":theta[0],"price":theta[1]}
+        coeff={"intercept":theta[0],"price_per_100_currency_units":theta[1]}
         coeff.update({name:theta[i+2] for i,name in enumerate(features)})
         results[sid]={
             "n_tasks":len(group),"coefficients":coeff,
-            "price_sensitivity_lambda":-theta[1] if theta[1]<0 else None,
+            "price_sensitivity_lambda":-theta[1]/100.0 if theta[1]<0 else None,
             "price_coefficient_nonnegative_warning":theta[1]>=0,
             "negative_log_likelihood_per_task":final_loss,
             "gradient_norm":sum(g*g for g in final_grad)**0.5,
@@ -95,7 +95,7 @@ def estimate_wtp(fit_result: dict) -> dict:
     result={}
     for sid,row in fit_result.get("segments",{}).items():
         coeff=row["coefficients"]; lam=row.get("price_sensitivity_lambda")
-        result[sid]=({"wtp":{k:v/lam for k,v in coeff.items() if k not in {"intercept","price"}},
+        result[sid]=({"wtp":{k:v/lam for k,v in coeff.items() if k not in {"intercept","price_per_100_currency_units"}},
                       "status":"point_estimate_only_no_confidence_interval"}
                      if lam and lam>0 else {"wtp":None,"status":"price coefficient not negative"})
     return {"model":"HCMP_WTP_ratio_V1.1a","segments":result,
