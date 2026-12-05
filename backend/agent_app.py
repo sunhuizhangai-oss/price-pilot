@@ -16,6 +16,8 @@ from backend.demand_estimation import estimate_price_elasticity, build_elasticit
 from backend.hcmp.service import calculate_price_elasticities, elasticities_from_mnl_fit
 from backend.demand_router import assess_demand_evidence
 from backend.model_evaluation import evaluate_demand_models
+from backend.cost_accounting import calculate_cost_accounting, calculate_break_even, calculate_portfolio_break_even, calculate_monthly_depreciation, derive_monthly_asset_depreciation
+from backend.cashflow_model import calculate_initial_investment, calculate_undiscounted_payback
 
 
 # Backward-compatible deterministic API retained for V0.1 callers and tests.
@@ -80,6 +82,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         routes={
             "/api/agent/message":lambda p:handle_message(p.get("session_id"),p.get("message",""),p.get("action","message"),p.get("extra")),
+            "/api/finance/cost-accounting":lambda p:calculate_cost_accounting(p),
+            "/api/finance/break-even":lambda p:calculate_break_even(p.get("accounting") or {},p.get("average_selling_price"),p.get("monthly_sales_revenue",0)),
+            "/api/finance/portfolio-break-even":lambda p:calculate_portfolio_break_even(p.get("accounting") or {},p.get("product_mix") or [],p.get("monthly_actual_revenue",0),p.get("initial_investment",0),p.get("recoverable_terminal_value",0),p.get("lease_months_remaining")),
+            "/api/finance/depreciation":lambda p:derive_monthly_asset_depreciation(p.get("assets") or []),
+            "/api/finance/initial-investment":lambda p:calculate_initial_investment(p),
+            "/api/finance/payback":lambda p:calculate_undiscounted_payback(p.get("initial_investment") or {},p.get("monthly_operating_cash_flows") or [],p.get("terminal_recoveries"),p.get("monthly_owner_opportunity_cost",0)),
             "/api/evidence/normalize":lambda p:normalize_evidence(p),
             "/api/evidence/import":lambda p:save_evidence(normalize_evidence(p)),
             "/api/evidence/get":lambda p:load_evidence(p.get("import_id","")),
