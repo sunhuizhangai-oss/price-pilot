@@ -62,6 +62,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(204);self.end_headers();return
         if path=="/api/health":
             return self.send_json(200,{"ok":True,"version":"ui-v1.1-survey-alpha","mode":"agent-with-merchant-evidence-and-stated-preference-experiment"})
+        if path=="/finance":
+            try: raw=(ROOT/"frontend"/"finance-interview.html").read_bytes()
+            except FileNotFoundError:return self.send_json(500,{"error":"frontend/finance-interview.html not found"})
+            self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8")
+            self.send_header("Content-Length",str(len(raw)));self.end_headers();self.wfile.write(raw);return
         if path=="/survey-admin":
             try: raw=(ROOT/"frontend"/"survey-admin.html").read_bytes()
             except FileNotFoundError:return self.send_json(500,{"error":"frontend/survey-admin.html not found"})
