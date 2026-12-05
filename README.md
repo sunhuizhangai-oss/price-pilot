@@ -4,6 +4,15 @@
 
 PricePilot 是面向小微企业经营者与初创创业者的 AI 定价决策助手。项目重点解决新品缺少历史销售数据时的冷启动定价问题，并在商品上市后结合真实经营反馈持续优化价格。
 
+## 小微企业金融经营引擎 V1
+
+新增老板劳动机会成本访谈、现金成本/经济成本双口径、固定资产折旧、多商品月度盈亏平衡、初始投资拆分及未折现投资回收分析。按产品决策，V1不计借款利息、库存资金占用利息、WACC或其他资本成本；因此只报告累计现金流和回收期，不将未折现结果称为NPV。
+
+- [金融经营引擎口径与数据采集规范](docs/FINANCIAL_ENGINE_V1.md)
+- `backend/cost_accounting.py`
+- `backend/cashflow_model.py`
+- API：`/api/finance/cost-accounting`、`/api/finance/break-even`、`/api/finance/portfolio-break-even`、`/api/finance/initial-investment`、`/api/finance/payback`
+
 ## 数学模型与计算引擎
 
 - [数学模型规格书](docs/MATHEMATICAL_MODEL_SPEC.md)
