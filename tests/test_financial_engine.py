@@ -11,11 +11,12 @@ class CostAccountingTests(unittest.TestCase):
         data={"owner_labor":{"input_mode":"hourly","hours_per_day":10,
           "days_per_month":26,"opportunity_cost_per_hour":25},
           "monthly_fixed_costs":{"rent":5000,"employee_wages":3000},
-          "unit_variable_costs":{"purchase":80,"packaging":5}}
+          "unit_variable_costs":{"purchase":80,"packaging":5,"expected_markdown_loss":4,"expected_return_loss":2}}
         out=calculate_cost_accounting(data)
         self.assertEqual(out["owner_labor_opportunity_cost"],6500)
         self.assertEqual(out["monthly_fixed_cash_cost_total"],8000)
         self.assertEqual(out["monthly_economic_fixed_cost"],14500)
+        self.assertEqual(out["unit_variable_cost_total"],91)
         self.assertIn("owner_interview",out["owner_labor_basis"])
         self.assertEqual(out["excluded_financing_costs"],["借款利息","库存资金占用利息","股权资本机会成本","WACC资本收费"])
     def test_missing_owner_interview_is_not_silently_treated_as_zero(self):
