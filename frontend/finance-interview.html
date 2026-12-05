@@ -99,7 +99,7 @@ $("calculate").onclick=async()=>{
    ["每月现金固定成本",fmt(accounting.monthly_fixed_cash_cost_total)],
    ["老板劳动机会成本",fmt(accounting.owner_labor_opportunity_cost)],
    ["每月经济固定成本",fmt(accounting.monthly_economic_fixed_cost)],
-   ["现金保本销售额",fmt(be.cash_break_even_monthly_sales)],
+   ["现金保本销售额",be.status==="calculated"?fmt(be.cash_break_even_monthly_sales):"无法保本"],
    ["经济保本销售额",be.status==="calculated"?fmt(be.economic_break_even_monthly_sales):"无法保本"],
    ["投资回收目标月销售额",recovery.investment_recovery_monthly_sales_target==null?"无法计算":fmt(recovery.investment_recovery_monthly_sales_target)],
    ["当前现金安全边际",be.cash_safety_margin==null?"暂无":(be.cash_safety_margin*100).toFixed(1)+"%"],
