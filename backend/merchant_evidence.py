@@ -18,7 +18,9 @@ def normalize_evidence(payload: dict) -> dict:
     if not name: raise ValueError("商品名称不能为空")
     simulated=bool(product.get("is_simulated",False))
     attrs=product.get("attributes") or {}
-    if not isinstance(attrs,dict): raise ValueError("商品attributes必须是对象")
+    if isinstance(attrs,str):
+        attrs={"raw_description":attrs}
+    if not isinstance(attrs,dict): raise ValueError("商品attributes必须是对象或文本")
     clean_attrs=[]
     raw_attrs=payload.get("ProductAttribute") or payload.get("attributes_evidence") or []
     for item in raw_attrs:
@@ -63,8 +65,8 @@ def normalize_evidence(payload: dict) -> dict:
           "currency":row.get("currency",payload.get("currency","CNY")),
           "specification":row.get("specification") or {},"match_type":match,
           "match_reason":_text(row.get("match_reason") or row.get("differences_or_evidence"),1000),
-          "observed_at":row.get("observed_at") or row.get("observed_at"),
-          "price_type":row.get("price_type") or row.get("price_type") or "listed",
+          "observed_at":row.get("observed_at"),
+          "price_type":row.get("price_type") or "listed",
           "conditions":_text(row.get("conditions"),500),
           "exclusion_reason":_text(row.get("exclusion_reason"),500),
           "reviewed_at":row.get("reviewed_at"),"is_simulated":bool(row.get("is_simulated",simulated))})
@@ -90,7 +92,9 @@ def normalize_evidence(payload: dict) -> dict:
     return {"product":{"product_id":_text(product.get("product_id") or product.get("id"),100),
       "name":name,"category":_text(product.get("category"),80),"brand":_text(product.get("brand"),100),
       "style_code":_text(product.get("style_code") or product.get("sku"),100),
-      "supplier":_text(product.get("supplier"),120),"attributes":attrs,
+      "supplier":_text(product.get("supplier"),120),
+      "specifications":product.get("specifications"),"attributes":attrs,
+      "identity_source":product.get("identity_source"),"photo_sources":product.get("photo_sources") or [],
       "is_simulated":simulated,"data_source":_text(product.get("data_source"),60)},
       "attribute_evidence":clean_attrs,"cost_records":costs,"market_quotes":quotes,
       "sales_observations":sales,
