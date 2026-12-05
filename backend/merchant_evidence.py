@@ -1,0 +1,58 @@
+"""Validation adapter for normalized merchant evidence imported from the Li Shuhe app."""
+from __future__ import annotations
+from datetime import datetime, timezone
+from typing import Any
+
+ALLOWED_STATUS={"user_input","ocr_unverified","user_confirmed","external_observation","simulated"}
+
+def _text(v, limit=500):
+    return str(v).strip()[:limit] if v is not None else None
+
+def normalize_evidence(payload: dict) -> dict:
+    if not isinstance(payload,dict): raise ValueError("导入内容必须是JSON对象")
+    product=payload.get("Product") or payload.get("product") or {}
+    if not isinstance(product,dict): raise ValueError("Product必须是对象")
+    name=_text(product.get("name"),120)
+    if not name: raise ValueError("商品名称不能为空")
+    simulated=bool(product.get("is_simulated",False))
+    attrs=product.get("attributes") or {}
+    if not isinstance(attrs,dict): raise ValueError("商品attributes必须是对象")
+    clean_attrs=[]
+    raw_attrs=payload.get("ProductAttribute") or payload.get("attributes_evidence") or []
+    for item in raw_attrs:
+        if not isinstance(item,dict): continue
+        status=item.get("verification_status","unverified")
+        if status not in {"unverified","user_confirmed","source_verified"}: status="unverified"
+        clean_attrs.append({"field_name":_text(item.get("field_name"),80),
+          "field_value":_text(item.get("field_value"),500),"raw_text":_text(item.get("raw_text"),2000),
+          "source_type":_text(item.get("source_type"),40),"source_ref":_text(item.get("source_ref"),1000),
+          "confidence":item.get("confidence") if isinstance(item.get("confidence"),(int,float)) and 0<=item["confidence"]<=1 else None,
+          "verification_status":status})
+    costs=[]
+    for row in payload.get("CostRecord",payload.get("cost_records",[])) or []:
+        if not isinstance(row,dict): continue
+        costs.append({"quantity":row.get("quantity"),"unit_purchase_cost":row.get("unit_purchase_cost"),
+          "freight_total":row.get("freight_total"),"other_variable_cost_per_unit":row.get("other_variable_cost_per_unit"),
+          "currency":row.get("currency","CNY"),"purchase_date":row.get("purchase_date"),
+          "verification_status":row.get("verification_status","unverified"),
+          "is_simulated":bool(row.get("is_simulated",simulated))})
+    quotes=[]
+    for row in payload.get("MarketQuote",payload.get("market_quotes",[])) or []:
+        if not isinstance(row,dict): continue
+        match=row.get("match_type","unverified")
+        if match not in {"exact","similar","unverified","incomparable"}: match="unverified"
+        quotes.append({"source_name":_text(row.get("source_name"),120),
+          "source_url":_text(row.get("source_url"),1000),"title":_text(row.get("title"),300),
+          "listed_price":row.get("listed_price"),"promotion_price":row.get("promotion_price"),
+          "shipping_fee":row.get("shipping_fee"),"currency":row.get("currency","CNY"),
+          "specification":row.get("specification") or {},"match_type":match,
+          "match_reason":_text(row.get("match_reason"),1000),"observed_at":row.get("observed_at"),
+          "price_type":row.get("price_type","listed"),"is_simulated":bool(row.get("is_simulated",simulated))})
+    return {"product":{"product_id":_text(product.get("product_id") or product.get("id"),100),
+      "name":name,"category":_text(product.get("category"),80),"brand":_text(product.get("brand"),100),
+      "style_code":_text(product.get("style_code") or product.get("sku"),100),
+      "supplier":_text(product.get("supplier"),120),"attributes":attrs,
+      "is_simulated":simulated,"data_source":_text(product.get("data_source"),60)},
+      "attribute_evidence":clean_attrs,"cost_records":costs,"market_quotes":quotes,
+      "imported_at":datetime.now(timezone.utc).isoformat(),
+      "notice":"OCR字段未经用户确认前不得作为已核验事实；市场挂牌价不等于成交价；同款与相似款分开使用。"}
