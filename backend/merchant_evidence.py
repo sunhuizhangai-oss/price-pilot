@@ -95,7 +95,11 @@ def normalize_evidence(payload: dict) -> dict:
           "source":_text(row.get("source"),100)})
     trial_plan=payload.get("TrialPlan") or payload.get("trial_plan") or {}
     reference_trial=trial_plan.get("reference") or {}
-    demand_learning=payload.get("demand_learning") or reference_trial.get("demand_learning")
+    adopted_history=trial_plan.get("adopted_history") or []
+    latest_adopted_learning=next((row.get("demand_learning") for row in reversed(adopted_history)
+      if isinstance(row,dict) and isinstance(row.get("demand_learning"),dict)),None)
+    demand_learning=(payload.get("demand_learning") or reference_trial.get("demand_learning")
+      or latest_adopted_learning)
     exact_prices=[float(q["listed_price"])+float(q["shipping_fee"]) for q in quotes
       if q.get("match_type")=="exact" and q.get("listed_price") is not None
       and q.get("shipping_fee") is not None and q.get("currency")=="CNY"
@@ -117,6 +121,8 @@ def normalize_evidence(payload: dict) -> dict:
       "trial_plan":trial_plan,
       "market_reference":payload.get("market_reference"),
       "demand_learning":demand_learning,
+      "trial_demand_learning_history":[row.get("demand_learning") for row in adopted_history
+        if isinstance(row,dict) and isinstance(row.get("demand_learning"),dict)],
       "competition_scenario":payload.get("competition_scenario") or payload.get("competitionScenario"),
       "imported_at":datetime.now(timezone.utc).isoformat(),
       "exact_market_reference":exact_market_reference,
