@@ -112,6 +112,7 @@ def normalize_evidence(payload: dict) -> dict:
       "store_sku":_text(product.get("store_sku"),100),
       "intake":_text(product.get("intake"),2000),
       "stated_unit_variable_cost":product.get("stated_unit_variable_cost_yuan"),
+      "fee_rate_pct":product.get("fee_rate_pct"),
       "supplier":_text(product.get("supplier"),120),
       "specifications":product.get("specifications"),"attributes":attrs,
       "identity_source":product.get("identity_source"),"photo_sources":product.get("photo_sources") or [],
