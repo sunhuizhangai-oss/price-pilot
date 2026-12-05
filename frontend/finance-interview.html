@@ -44,6 +44,12 @@ label{display:block;font-size:13px;color:#475467;margin:10px 0 5px}input,select{
 <div><label>代表商品平均售价（元）</label><input id="price" type="number" min=".01" value="150"></div>
 <div><label>本月实际销售额（元）</label><input id="revenue" type="number" min="0" value="0"></div>
 </div></section>
+<section class="card"><h2>3A. 多商品经营组合（可选）</h2>
+<p class="sub">如果店里经营多种商品，可以逐件添加，或直接导入李书赫应用导出的多个商品JSON。若填写每件商品的月销售额，系统按实际销售结构计算；没有销售记录时，请填写各商品预计收入占比，合计100%，结果会标记为店主估计。</p>
+<label>导入李书赫商品JSON（可多选）</label><input id="skuFiles" type="file" accept=".json,application/json" multiple>
+<div class="actions"><button class="btn secondary" type="button" id="importSkuFiles">导入商品资料</button><button class="btn secondary" type="button" id="addSku">手动添加商品</button></div>
+<div id="skuImportStatus" class="sub"></div><div id="skuRows"></div>
+</section>
 <section class="card"><h2>4. 装修与固定资产</h2><p class="sub">资产购置金额是初始现金投入；折旧用于经济成本分析，不作为每月现金支出。</p>
 <div class="grid">
 <div><label>装修投入（元）</label><input id="renovation" type="number" min="0" value="0"></div>
@@ -74,6 +80,56 @@ const $=id=>document.getElementById(id);
 const num=id=>Number($(id).value||0);
 $("ownerMode").addEventListener("change",()=>{$("ownerMonthly").hidden=$("ownerMode").value!=="monthly_opportunity_cost";$("ownerHourly").hidden=$("ownerMode").value!=="hourly";});
 async function post(path,payload){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"计算失败");return d;}
+function addSkuRow(data={}){
+ const box=document.createElement("div");box.className="card sku-row";box.style.marginTop="10px";
+ const fields=[
+  ["name","商品名称",data.name||""],["price","平均售价（元）",data.price??""],
+  ["unitCost","单位变动成本（元）",data.unitCost??""],["fee","手续费率（%）",data.fee??0],
+  ["monthlyRevenue","该商品月销售额（元；有真实数据时填写）",data.monthlyRevenue??""],
+  ["share","预计收入占比（%；无销售记录时填写）",data.share??""]
+ ];
+ const title=document.createElement("div");title.style.display="flex";title.style.justifyContent="space-between";title.style.alignItems="center";
+ const strong=document.createElement("strong");strong.textContent=data.name||"新增商品";title.appendChild(strong);
+ const remove=document.createElement("button");remove.type="button";remove.className="btn secondary";remove.textContent="删除";remove.onclick=()=>box.remove();title.appendChild(remove);box.appendChild(title);
+ const grid=document.createElement("div");grid.className="grid";
+ fields.forEach(([key,label,value])=>{const wrap=document.createElement("div");const lab=document.createElement("label");lab.textContent=label;const input=document.createElement("input");input.type=key==="name"?"text":"number";input.dataset.field=key;if(key!=="name"){input.min="0";input.step="0.01";}input.value=value;wrap.appendChild(lab);wrap.appendChild(input);grid.appendChild(wrap);});
+ box.appendChild(grid);$("skuRows").appendChild(box);
+}
+$("addSku").onclick=()=>addSkuRow();
+$("importSkuFiles").onclick=async()=>{
+ const files=[...$("skuFiles").files];if(!files.length){$("skuImportStatus").textContent="请先选择李书赫导出的JSON文件。";return;}
+ const btn=$("importSkuFiles");btn.disabled=true;$("skuImportStatus").textContent="正在导入商品…";
+ try{
+  let count=0;
+  for(const file of files){
+   const payload=JSON.parse(await file.text());
+   if(payload.Product&&Array.isArray(payload.Product.photo_sources)){
+    payload.Product.photo_sources=payload.Product.photo_sources.map(({image,...proof})=>({...proof,image_included_in_transfer:false}));
+   }
+   const saved=await post("/api/evidence/import",payload);
+   const normalized=await post("/api/evidence/get",{import_id:saved.import_id});
+   const p=normalized.product||{}, costs=normalized.cost_records||[];
+   const cost=costs.length?costs[costs.length-1]:{};
+   let unitCost=Number(p.stated_unit_variable_cost||0);
+   if(!unitCost)unitCost=Number(cost.unit_purchase_cost||0)+Number(cost.other_variable_cost_per_unit||0);
+   const trial=normalized.trial_plan||{};
+   let price=Number(trial.adopted_price_yuan||0);
+   if(!price)price=Number(normalized.market_reference?.market_price_yuan||normalized.exact_market_reference||0);
+   const monthly={};
+   for(const s of normalized.sales_observations||[]){
+    const date=String(s.business_date||"");const month=date.slice(0,7);if(!month)continue;
+    const rev=Number(s.net_revenue||0)||(Number(s.actual_price||0)*Number(s.units_sold||0));
+    monthly[month]=(monthly[month]||0)+rev;
+   }
+   const months=Object.keys(monthly).sort();const latestRevenue=months.length?monthly[months[months.length-1]]:"";
+   addSkuRow({name:p.name||file.name.replace(/\.json$/i,""),price:price||"",
+    unitCost,fee:Number(cost.fee_rate_pct||0),monthlyRevenue:latestRevenue});
+   count++;
+  }
+  $("skuImportStatus").textContent="成功导入 "+count+" 件商品。请核对售价、单位变动成本和最近一个有记录月份的销售额，再计算。";
+ }catch(e){$("skuImportStatus").textContent="导入失败："+e.message;}
+ finally{btn.disabled=false;}
+};
 $("calculate").onclick=async()=>{
  const btn=$("calculate");btn.disabled=true;btn.textContent="正在计算…";
  try{
@@ -91,9 +147,30 @@ $("calculate").onclick=async()=>{
    monthly_depreciation:{renovation:depreciation.assets.find(a=>a.name==="装修")?.monthly_depreciation||0,fixtures:depreciation.assets.find(a=>a.name==="家具设备")?.monthly_depreciation||0},
    unit_variable_costs:{purchase:num("purchase"),packaging:num("packaging"),freight:num("freight"),expected_markdown_loss:num("markdownLoss"),expected_return_loss:num("returnLoss"),other:num("otherVariable")},sales_fee_rate:num("fee")/100
   });
-  const be=await post("/api/finance/break-even",{accounting,average_selling_price:num("price"),monthly_sales_revenue:num("revenue")});
   const inv=await post("/api/finance/initial-investment",{renovation:num("renovation"),transfer_fee_nonrecoverable:num("transfer"),fixtures:num("equipment"),opening_setup:num("opening"),refundable_deposit:num("deposit"),opening_inventory_working_capital:num("inventory")});
-  const recovery=be.status==="calculated"?await post("/api/finance/portfolio-break-even",{accounting,product_mix:[{revenue_share:1,contribution_margin_ratio:be.contribution_margin_ratio}],monthly_actual_revenue:num("revenue"),initial_investment:inv.initial_cash_investment,recoverable_terminal_value:num("terminal")+num("depositRecovery"),lease_months_remaining:num("lease")}):{investment_recovery_monthly_sales_target:null,notice:"当前售价下没有正的单位贡献，无法计算投资回收销售目标。"};
+  const skuRows=[...document.querySelectorAll(".sku-row")];
+  let be, portfolio=null, recovery;
+  if(skuRows.length){
+   const products=skuRows.map((row,index)=>{const val=key=>row.querySelector('[data-field="'+key+'"]').value.trim();return {
+    product_id:String(index+1),name:val("name"),average_selling_price:Number(val("price")),
+    unit_variable_costs:{purchase:Number(val("unitCost")),packaging:0,freight:0,expected_markdown_loss:0,expected_return_loss:0,other:0},
+    sales_fee_rate:Number(val("fee")||0)/100,
+    monthly_revenue:val("monthlyRevenue")===""?null:Number(val("monthlyRevenue")),
+    revenue_share:val("share")===""?0:Number(val("share")||0)/100
+   };});
+   const actualRevenue=products.every(x=>x.monthly_revenue!==null)?products.reduce((s,x)=>s+x.monthly_revenue,0):num("revenue");
+   portfolio=await post("/api/finance/product-portfolio",{accounting,products,monthly_actual_revenue:actualRevenue,
+    initial_investment:inv.initial_cash_investment,recoverable_terminal_value:num("terminal")+num("depositRecovery"),
+    lease_months_remaining:num("lease")});
+   be={status:portfolio.status,cash_break_even_monthly_sales:portfolio.cash_break_even_monthly_sales,
+    economic_break_even_monthly_sales:portfolio.economic_break_even_monthly_sales,
+    cash_safety_margin:portfolio.cash_safety_margin,
+    contribution_margin_ratio:portfolio.weighted_contribution_margin_ratio};
+   recovery=portfolio;
+  }else{
+   be=await post("/api/finance/break-even",{accounting,average_selling_price:num("price"),monthly_sales_revenue:num("revenue")});
+   recovery=be.status==="calculated"?await post("/api/finance/portfolio-break-even",{accounting,product_mix:[{revenue_share:1,contribution_margin_ratio:be.contribution_margin_ratio}],monthly_actual_revenue:num("revenue"),initial_investment:inv.initial_cash_investment,recoverable_terminal_value:num("terminal")+num("depositRecovery"),lease_months_remaining:num("lease")}):{investment_recovery_monthly_sales_target:null,notice:"当前售价下没有正的单位贡献，无法计算投资回收销售目标。"};
+  }
   let payback=null,npv=null;const cashText=$("monthlyCashFlows").value.trim();if(cashText){const flows=cashText.split(/[,，]/).map(Number);if(flows.some(x=>!Number.isFinite(x)))throw Error("逐月经营净现金流格式不正确");const terminal={refundable_deposit:num("depositRecovery"),inventory_recovery:num("terminal")};payback=await post("/api/finance/payback",{initial_investment:inv,monthly_operating_cash_flows:flows,terminal_recoveries:terminal,monthly_owner_opportunity_cost:accounting.owner_labor_opportunity_cost});const annualText=$("annualReturn").value.trim();if(annualText!==""){npv=await post("/api/finance/npv",{initial_investment:inv,monthly_operating_cash_flows:flows,terminal_recoveries:terminal,monthly_owner_opportunity_cost:accounting.owner_labor_opportunity_cost,expected_annual_return_rate:Number(annualText)/100});}}
   const fmt=x=>"¥"+Number(x).toLocaleString("zh-CN",{maximumFractionDigits:0});
   const items=[
@@ -111,7 +188,7 @@ $("calculate").onclick=async()=>{
    ["扣除老板劳动后的经济NPV",npv==null?"未填写回报率/现金流":fmt(npv.economic_npv_after_owner_labor)]
   ];
   $("metrics").innerHTML=items.map(x=>'<div class="metric"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("");
-  $("details").textContent=JSON.stringify({成本核算:accounting,盈亏平衡:be,初始投资:inv,投资回收目标:recovery,历史现金流回收分析:payback,NPV投资评价:npv},null,2);
+  $("details").textContent=JSON.stringify({成本核算:accounting,盈亏平衡:be,多商品组合:portfolio,初始投资:inv,投资回收目标:recovery,历史现金流回收分析:payback,NPV投资评价:npv},null,2);
   $("results").hidden=false;$("results").scrollIntoView({behavior:"smooth"});
  }catch(e){alert(e.message);}finally{btn.disabled=false;btn.textContent="生成经营财务诊断";}
 };
