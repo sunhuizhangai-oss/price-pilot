@@ -24,6 +24,10 @@ class MerchantDecisionTests(unittest.TestCase):
         self.assertEqual(result["evidence_label"],"merchant_stated_choice_assumption")
         self.assertTrue(result["human_approval_required"])
         self.assertTrue(result["pareto_portfolios"])
+        matrix=result["mnl_price_elasticities_at_reference_price"]["aggregate_elasticities"]
+        own_id=result["mnl_price_elasticities_at_reference_price"]["product_ids"][0]
+        self.assertLess(matrix[own_id][own_id],0)
+        self.assertGreater(matrix[own_id]["peer1"],0)
     def test_missing_choice_assumptions_does_not_fabricate_demand(self):
         payload={"Product":{"id":"sku-1","name":"商品","purchase_per_piece_yuan":50}}
         with tempfile.TemporaryDirectory() as td:
