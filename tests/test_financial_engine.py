@@ -67,6 +67,13 @@ class CostAccountingTests(unittest.TestCase):
           {"name":"B","average_selling_price":200,"unit_variable_costs":{"purchase":120},"revenue_share":.3}])
         self.assertEqual(out["mix_basis"],"merchant_estimated_revenue_mix")
         self.assertAlmostEqual(sum(x["revenue_share"] for x in out["products"]),1)
+    def test_loss_making_sku_reduces_weighted_contribution_instead_of_being_hidden(self):
+        accounting=calculate_cost_accounting({"owner_labor":{"input_mode":"exclude"},"monthly_fixed_costs":{"rent":1000}})
+        out=calculate_product_portfolio(accounting,[
+          {"name":"正常商品","average_selling_price":100,"unit_variable_costs":{"purchase":50},"revenue_share":.5},
+          {"name":"亏损商品","average_selling_price":100,"unit_variable_costs":{"purchase":120},"revenue_share":.5}])
+        self.assertAlmostEqual(out["weighted_contribution_margin_ratio"],-.1)
+        self.assertEqual(out["status"],"no_positive_contribution")
     def test_multi_sku_requires_valid_mix_when_no_sales_history(self):
         accounting=calculate_cost_accounting({"owner_labor":{"input_mode":"exclude"}})
         with self.assertRaises(ValueError):
