@@ -1,6 +1,7 @@
 import unittest
 import threading
-from urllib.request import urlopen
+import json
+from urllib.request import urlopen, Request
 from http.server import ThreadingHTTPServer
 from backend.agent_app import analyze, Handler
 
@@ -30,6 +31,26 @@ class AgentAppTests(unittest.TestCase):
                 self.assertEqual(response.status,200)
                 self.assertIn("门店经营财务诊断",html)
                 self.assertIn("/api/finance/cost-accounting",html)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+    def test_finance_cost_accounting_api_uses_owner_interview_input(self):
+        server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        thread=threading.Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        try:
+            payload={"owner_labor":{"input_mode":"monthly_opportunity_cost","monthly_opportunity_cost":5000},
+              "monthly_fixed_costs":{"rent":8000},"unit_variable_costs":{"purchase":50},
+              "sales_fee_rate":0}
+            request=Request(f"http://127.0.0.1:{server.server_port}/api/finance/cost-accounting",
+              data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"},method="POST")
+            with urlopen(request,timeout=3) as response:
+                result=json.loads(response.read().decode())
+                self.assertEqual(response.status,200)
+                self.assertEqual(result["owner_labor_opportunity_cost"],5000)
+                self.assertEqual(result["monthly_economic_fixed_cost"],13000)
+                self.assertEqual(result["excluded_financing_costs"],["借款利息","库存资金占用利息","股权资本机会成本","WACC资本收费"])
         finally:
             server.shutdown()
             server.server_close()
