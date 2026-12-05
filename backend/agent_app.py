@@ -87,6 +87,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/evidence/analyze-demand":lambda p:(lambda d:assess_demand_evidence({
                 "sales_observations":d.get("sales_observations",[]),
                 "market_quotes":d.get("market_quotes",[]),
+                "demand_learning":d.get("demand_learning"),
                 "comparable_sales":p.get("comparable_sales",[]),
                 "survey_summary":p.get("survey_summary"),
                 "merchant_judgment":p.get("merchant_judgment"),
