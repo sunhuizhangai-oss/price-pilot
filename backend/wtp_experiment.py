@@ -33,6 +33,22 @@ def _connect(db_path=None):
       FOREIGN KEY(experiment_id) REFERENCES experiments(experiment_id))""")
     return c
 
+def suggest_test_prices(unit_cost: float, other_variable_cost: float=0.0, fee_rate: float=0.0,
+                        market_reference: float|None=None, current_price: float|None=None) -> dict:
+    values=[float(unit_cost),float(other_variable_cost),float(fee_rate)]
+    if any(not math.isfinite(x) or x<0 for x in values) or fee_rate>=1:
+        raise ValueError("成本和费率不合法")
+    floor=(unit_cost+other_variable_cost)/(1-fee_rate)
+    anchors=[float(x) for x in (market_reference,current_price) if x is not None and math.isfinite(float(x)) and float(x)>0]
+    anchor=max([floor]+anchors)
+    raw=[max(floor,anchor*0.9),max(floor,anchor),max(floor,anchor*1.1)]
+    prices=sorted({round(x) for x in raw})
+    if len(prices)<3:
+        prices=[round(floor),round(floor*1.08),round(floor*1.16)]
+    return {"price_floor":round(floor,2),"candidate_prices":prices,
+      "anchor_basis":"同款市场参考价/当前售价与成本底线共同确定" if anchors else "成本底线推导的探索性价格",
+      "notice":"这是调查候选价的初始建议，不是模型认定的最优价格；店主可修改，并应避免低于成本底线。"}
+
 def create_experiment(product: dict, prices: list, db_path=None) -> dict:
     name=str((product or {}).get("name","")).strip()
     if not name: raise ValueError("商品名称不能为空")
