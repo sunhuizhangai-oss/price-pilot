@@ -121,3 +121,12 @@ def save_evidence(normalized: dict, db_path=None) -> dict:
       "market_quote_count":len(normalized["market_quotes"]),
       "exact_market_reference":normalized.get("exact_market_reference"),
       "notice":normalized["notice"]}
+
+
+def load_evidence(import_id: str, db_path=None) -> dict:
+    path=Path(db_path or (Path(__file__).resolve().parent.parent/"private"/"merchant_evidence.sqlite3"))
+    if not path.exists(): raise ValueError("尚无导入的商品数据")
+    with sqlite3.connect(path) as conn:
+        row=conn.execute("SELECT evidence_json FROM evidence_imports WHERE import_id=?",(str(import_id),)).fetchone()
+    if not row: raise ValueError("找不到该商品导入记录")
+    return json.loads(row[0])
