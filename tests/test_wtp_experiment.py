@@ -1,7 +1,7 @@
 import tempfile, unittest
 from pathlib import Path
 from backend.wtp_experiment import create_experiment, assign_price, submit_response, analyze_experiment, suggest_test_prices
-from backend.merchant_evidence import normalize_evidence
+from backend.merchant_evidence import normalize_evidence, save_evidence, load_evidence
 
 class WTPExperimentTests(unittest.TestCase):
     def setUp(self):
@@ -60,6 +60,22 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(out["sales_observations"][0]["units_sold"],4)
         self.assertEqual(out["sales_observations"][0]["actual_price"],189)
         self.assertEqual(out["trial_plan"]["adopted_price_yuan"],189)
+        self.assertEqual(out["product"]["attributes"]["material"],"羊毛")
+        self.assertEqual(out["cost_records"][0]["fee_rate_pct"],2)
+    def test_imported_sales_can_be_loaded_for_demand_analysis(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db=Path(directory)/"evidence.sqlite"
+            normalized=normalize_evidence({"Product":{"id":"sku-2","name":"外套",
+              "purchase_per_piece_yuan":80,"attributes":"羊毛 80%"},
+              "SalesObservation":[{"product_id":"sku-2","date":"2026-12-01",
+                "actual_unit_price_yuan":120,"units":8,"source":"POS"}],
+              "MarketQuote":[{"match_type":"exact","listing_price_yuan":129,
+                "source":"店铺A","url":"https://example.com"}]})
+            saved=save_evidence(normalized,db)
+            loaded=load_evidence(saved["import_id"],db)
+            self.assertEqual(loaded["sales_observations"][0]["actual_price"],120)
+            self.assertEqual(loaded["sales_observations"][0]["units_sold"],8)
+            self.assertEqual(loaded["market_quotes"][0]["listed_price"],129)
     def test_missing_product_rejected(self):
         with self.assertRaises(ValueError): normalize_evidence({})
 if __name__=="__main__": unittest.main()
