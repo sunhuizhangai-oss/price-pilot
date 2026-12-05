@@ -44,6 +44,10 @@ python examples/cold_start_demo.py
 
 These documents are research and product-design references, not evidence that PricePilot has already implemented or validated the described models. See each document for assumptions, evidence limitations, and implementation priorities.
 
+## 李书赫商品应用接入与HCMP统一计算
+
+主仓库可导入李书赫 `web/garment.js::exportData` 的原生JSON，保留商品、采购成本、竞品报价、试卖计划和实际销售记录。可通过 `POST /api/evidence/price-portfolio` 将其店主客群选择假设映射到Python HCMP，输出价格组合、Pareto方案和模型隐含自身/交叉弹性；假设证据会明确标注，不冒充实证需求。
+
 ## 消费者支付意愿小实验（V1.1开发分支）
 
 新增商户证据标准化接口、三价格随机调查、匿名回答、Wilson 95%区间和店主独立经验调整。详见 [V1.1接入与实验说明](docs/V1.1_MERCHANT_INTAKE_WTP_EXPERIMENT.md)。启动 Agent 后访问 `/survey-admin`。该实验测量陈述购买意愿，不代表真实成交率。
