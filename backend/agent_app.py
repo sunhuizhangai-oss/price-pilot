@@ -9,7 +9,7 @@ from backend.agent_orchestrator import handle_message
 ROOT=Path(__file__).resolve().parent.parent
 HTML=ROOT/"frontend"/"ui-v1.html"
 SURVEY_HTML=ROOT/"frontend"/"survey.html"
-from backend.wtp_experiment import create_experiment, assign_price, submit_response, analyze_experiment
+from backend.wtp_experiment import create_experiment, assign_price, submit_response, analyze_experiment, suggest_test_prices
 from backend.merchant_evidence import normalize_evidence
 
 
@@ -55,6 +55,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(204);self.end_headers();return
         if path=="/api/health":
             return self.send_json(200,{"ok":True,"version":"ui-v1.1-survey-alpha","mode":"agent-with-merchant-evidence-and-stated-preference-experiment"})
+        if path=="/survey-admin":
+            try: raw=(ROOT/"frontend"/"survey-admin.html").read_bytes()
+            except FileNotFoundError:return self.send_json(500,{"error":"frontend/survey-admin.html not found"})
+            self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8")
+            self.send_header("Content-Length",str(len(raw)));self.end_headers();self.wfile.write(raw);return
         if path=="/survey":
             try: raw=SURVEY_HTML.read_bytes()
             except FileNotFoundError:return self.send_json(500,{"error":"frontend/survey.html not found"})
@@ -71,6 +76,7 @@ class Handler(BaseHTTPRequestHandler):
         routes={
             "/api/agent/message":lambda p:handle_message(p.get("session_id"),p.get("message",""),p.get("action","message"),p.get("extra")),
             "/api/evidence/normalize":lambda p:normalize_evidence(p),
+            "/api/survey/suggest-prices":lambda p:suggest_test_prices(float(p.get("unit_cost",0)),float(p.get("other_variable_cost",0)),float(p.get("fee_rate",0)),p.get("market_reference"),p.get("current_price")),
             "/api/survey/create":lambda p:create_experiment(p.get("product") or {},p.get("prices") or []),
             "/api/survey/assign":lambda p:assign_price(p.get("experiment_id","")),
             "/api/survey/respond":lambda p:submit_response(p.get("experiment_id",""),p.get("respondent_id",""),p.get("assigned_price"),p.get("would_buy"),p.get("segment_label","未分类")),
