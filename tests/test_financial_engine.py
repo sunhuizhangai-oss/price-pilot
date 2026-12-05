@@ -63,8 +63,8 @@ class CashflowTests(unittest.TestCase):
         self.assertFalse(out["financing_cost_included"])
     def test_undiscounted_payback_and_owner_economic_view(self):
         initial=calculate_initial_investment({"renovation":60000,"fixtures":20000,"opening_inventory_working_capital":20000})
-        out=calculate_undiscounted_payback(initial,[10000,12000,15000,20000],{"asset_salvage":10000,"inventory_recovery":10000},monthly_owner_opportunity_cost=5000)
-        self.assertAlmostEqual(out["cash_payback_month"],(3+13000/20000))
+        out=calculate_undiscounted_payback(initial,[10000,12000,15000,70000],{"asset_salvage":10000,"inventory_recovery":10000},monthly_owner_opportunity_cost=5000)
+        self.assertAlmostEqual(out["cash_payback_month"],(3+63000/70000))
         self.assertIsNone(out["economic_payback_month"])
         self.assertFalse(out["npv_calculated"])
         self.assertIsNone(out["discount_rate"])
