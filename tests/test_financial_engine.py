@@ -36,7 +36,7 @@ class CostAccountingTests(unittest.TestCase):
         self.assertAlmostEqual(b["economic_break_even_monthly_sales"],10500/(1-(60/100)-.02))
         self.assertIsNotNone(b["economic_safety_margin"])
     def test_no_positive_contribution_returns_no_break_even(self):
-        a=calculate_cost_accounting({"unit_variable_costs":{"purchase":100}})
+        a=calculate_cost_accounting({"owner_labor":{"input_mode":"exclude"},"unit_variable_costs":{"purchase":100}})
         b=calculate_break_even(a,90)
         self.assertEqual(b["status"],"no_positive_contribution")
     def test_straight_line_depreciation(self):
