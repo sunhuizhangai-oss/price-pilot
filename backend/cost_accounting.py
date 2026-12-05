@@ -206,10 +206,9 @@ def calculate_product_portfolio(accounting: dict, products: list[dict],
         fee=float(p.get("sales_fee_rate",0))
         if not isfinite(fee) or fee<0 or fee>=1: raise ValueError(f"{name}的手续费率必须在0到1之间")
         contribution=price*(1-fee)-variable
-        if contribution<=0:
-            cmr=0.0
-        else:
-            cmr=contribution/price
+        # Preserve negative SKU contribution: hiding loss-making products as
+        # zero margin would overstate the portfolio's break-even performance.
+        cmr=contribution/price
         row={"product_id":str(p.get("product_id") or index+1),"name":name,
           "average_selling_price":price,"unit_variable_cost":variable,
           "sales_fee_rate":fee,"unit_contribution":contribution,
@@ -256,9 +255,10 @@ def calculate_product_portfolio(accounting: dict, products: list[dict],
       "break_even_product_targets":[{"product_id":x["product_id"],"name":x["name"],
         "revenue_share":x["revenue_share"],
         "break_even_revenue_at_mix":economic_be*x["revenue_share"],
-        "break_even_units_at_mix":economic_be*x["revenue_share"]/x["average_selling_price"]}
+        "break_even_units_at_mix":(economic_be*x["revenue_share"]/x["average_selling_price"]
+          if x["contribution_margin_ratio"]>0 else None)}
         for x in rows],
-      "notice":"按输入的商品收入结构计算。若收入结构来自历史销售，属于历史组合假设；若由店主估计，结果继承主观假设。商品组合变化会改变盈亏平衡点。"}
+      "notice":"按输入的商品收入结构计算。若收入结构来自历史销售，属于历史组合假设；若由店主估计，结果继承主观假设。负贡献商品会完整拉低组合贡献毛益率；商品组合变化会改变盈亏平衡点。"}
     if lease_months_remaining is not None:
         if not isinstance(lease_months_remaining,int) or lease_months_remaining<=0:
             raise ValueError("剩余租期必须为正整数月")
