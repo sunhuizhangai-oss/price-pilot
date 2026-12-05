@@ -15,8 +15,10 @@ def _nonnegative(data, key, default=0.0):
 def calculate_cost_accounting(data: dict) -> dict:
     if not isinstance(data,dict):
         raise ValueError("经营数据必须是对象")
-    owner=data.get("owner_labor") or {}
-    owner_mode=owner.get("input_mode","monthly_opportunity_cost")
+    owner=data.get("owner_labor")
+    if not isinstance(owner,dict) or not owner.get("input_mode"):
+        raise ValueError("请先通过访谈确认老板劳动机会成本，或由老板明确选择暂不计入")
+    owner_mode=owner.get("input_mode")
     if owner_mode=="monthly_opportunity_cost":
         owner_labor=_nonnegative(owner,"monthly_opportunity_cost")
         owner_basis="owner_interview_monthly_opportunity_cost"
