@@ -68,10 +68,15 @@ def estimate_price_elasticity(observations: list[dict], min_rows: int=12) -> dic
           "message":"有效非缺货样本或价格变化不足。请补充不同日期的实际成交价、销量和库存；不能用挂牌价替代销量。"}
     # Product fixed effects via within transformation. Controls: log exposure and promotion.
     X=[]; Y=[]
+    controls=[]
+    # Omit controls with no within-product variation to avoid singular designs.
+    for idx,name in [(2,"log_exposure"),(3,"promotion_flag")]:
+        spread=sum((v[idx]-sum(row[idx] for row in group)/len(group))**2 for group in rows for v in group)
+        if spread>1e-10: controls.append((idx,name))
     for group in rows:
         means=[sum(v[i] for v in group)/len(group) for i in range(4)]
         for v in group:
-            X.append([v[0]-means[0],v[2]-means[2],v[3]-means[3]])
+            X.append([v[0]-means[0]]+[v[idx]-means[idx] for idx,_ in controls])
             Y.append(v[1]-means[1])
     try: beta,se,sse,dof=_ols(X,Y)
     except ValueError as e:
@@ -84,7 +89,7 @@ def estimate_price_elasticity(observations: list[dict], min_rows: int=12) -> dic
     return {"status":"estimated_association","elasticity":elasticity,
       "standard_error":standard_error,"approx_95_ci":[elasticity-1.96*standard_error,elasticity+1.96*standard_error],
       "n_observations":n,"n_products":len(rows),"distinct_price_levels":len(prices),
-      "controls":["product_fixed_effects","log_exposure","promotion_flag"],
+      "controls":["product_fixed_effects"]+[name for _,name in controls],
       "excluded":excluded,"r_squared":None,
       "evidence_label":"observational_association_only",
       "causal_warning":"观察性价格与销量关系可能受促销、流量、选品和定价内生性影响；该结果不是因果弹性。随机价格实验或可信工具变量设计可增强因果识别。",
