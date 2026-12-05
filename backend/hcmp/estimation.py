@@ -118,7 +118,7 @@ def generate_randomized_design_tasks(segment_parameters: dict, price_levels: Seq
                 attrs=dict(attribute_designs[rng.randrange(len(attribute_designs))])
                 price=float(price_levels[rng.randrange(len(price_levels))])
                 alts.append({"product_id":f"alt_{j+1}","price":price,"attributes":attrs})
-            utilities=[theta.get("intercept",0)+theta.get("price",0)*a["price"]+
+            utilities=[theta.get("intercept",0)+theta.get("price",0)*(a["price"]/100.0)+
                        sum(theta.get(k,0)*v for k,v in a["attributes"].items()) for a in alts]
             probs=_softmax(utilities); draw=rng.random(); cumulative=0; chosen="outside_option"
             for alt,p in zip(alts,probs[:-1]):
