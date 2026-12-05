@@ -68,7 +68,7 @@ def assess_demand_evidence(payload: dict) -> dict:
         "has_survey_summary":bool(survey),"has_merchant_judgment":bool(merchant),
         "has_mnl_fit":bool(mnl_fit)},
       "recommended_policy":"按证据等级分别报告结果；不对不同来源的弹性简单平均。若无可识别需求证据，输出情景分析并明确参数未知。",
-      "notices":["挂牌价格不是销量数据。",
+      "notices":["挂牌价格不是销量数据，只有挂牌价不能单独识别价格弹性。",
         "商品属性本身不能识别价格弹性。",
         "观察性弹性不是因果弹性。",
         "问卷陈述偏好不等于实际成交。",
