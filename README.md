@@ -50,6 +50,8 @@ These documents are research and product-design references, not evidence that Pr
 
 ## 需求模型统一注册表与HCMP交叉价格弹性
 
+新增 `POST /api/demand/assess`，根据可用证据判断应使用本店销售估计、可比商品、MNL、调查或店主先验；挂牌价仅作为价格带参考，不会被错误地转换为价格弹性。
+
 参见 [统一需求模型注册表](docs/HCMP_DEMAND_MODEL_REGISTRY_V1.md)。HCMP新增从分群MNL效用参数计算当前价格点的自身价格弹性和交叉价格弹性，支持由拟合后的分群MNL参数推导弹性，并通过 `/api/hcmp/elasticities` 与 `/api/hcmp/elasticities-from-fit` 暴露。
 
 ## 需求估计与价格弹性（V1.1开发分支）
