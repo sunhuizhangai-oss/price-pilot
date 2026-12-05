@@ -11,6 +11,7 @@ HTML=ROOT/"frontend"/"ui-v1.html"
 SURVEY_HTML=ROOT/"frontend"/"survey.html"
 from backend.wtp_experiment import create_experiment, assign_price, submit_response, analyze_experiment, suggest_test_prices
 from backend.merchant_evidence import normalize_evidence, save_evidence, load_evidence
+from backend.merchant_decision import optimize_imported_garment
 from backend.demand_estimation import estimate_price_elasticity, build_elasticity_evidence, forecast_price_scenarios
 from backend.hcmp.service import calculate_price_elasticities, elasticities_from_mnl_fit
 from backend.demand_router import assess_demand_evidence
@@ -82,6 +83,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/evidence/normalize":lambda p:normalize_evidence(p),
             "/api/evidence/import":lambda p:save_evidence(normalize_evidence(p)),
             "/api/evidence/get":lambda p:load_evidence(p.get("import_id","")),
+            "/api/evidence/price-portfolio":lambda p:optimize_imported_garment(p.get("import_id",""),p.get("candidate_prices_yuan") or [],p.get("fixed_period_cost",0)),
             "/api/evidence/analyze-demand":lambda p:(lambda d:assess_demand_evidence({
                 "sales_observations":d.get("sales_observations",[]),
                 "market_quotes":d.get("market_quotes",[]),
