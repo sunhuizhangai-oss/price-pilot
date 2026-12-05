@@ -12,7 +12,7 @@ SURVEY_HTML=ROOT/"frontend"/"survey.html"
 from backend.wtp_experiment import create_experiment, assign_price, submit_response, analyze_experiment, suggest_test_prices
 from backend.merchant_evidence import normalize_evidence, save_evidence
 from backend.demand_estimation import estimate_price_elasticity, build_elasticity_evidence, forecast_price_scenarios
-from backend.hcmp.service import calculate_price_elasticities
+from backend.hcmp.service import calculate_price_elasticities, elasticities_from_mnl_fit
 
 
 # Backward-compatible deterministic API retained for V0.1 callers and tests.
@@ -81,6 +81,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/evidence/import":lambda p:save_evidence(normalize_evidence(p)),
             "/api/demand/estimate":lambda p:estimate_price_elasticity(p.get("observations") or []),
             "/api/hcmp/elasticities":lambda p:calculate_price_elasticities(p),
+            "/api/hcmp/elasticities-from-fit":lambda p:elasticities_from_mnl_fit(p.get("fit_result") or {},p.get("market_opportunities") or {},p.get("alternatives") or []),
             "/api/demand/evidence":lambda p:build_elasticity_evidence(p.get("empirical"),p.get("comparable"),p.get("merchant_judgment")),
             "/api/demand/forecast":lambda p:forecast_price_scenarios(p.get("reference_price"),p.get("reference_units"),p.get("elasticity"),p.get("candidate_prices") or [],p.get("unit_variable_cost"),p.get("fee_rate",0),p.get("inventory"),p.get("evidence_label","user_assumption")),
             "/api/survey/suggest-prices":lambda p:suggest_test_prices(float(p.get("unit_cost",0)),float(p.get("other_variable_cost",0)),float(p.get("fee_rate",0)),p.get("market_reference"),p.get("current_price")),
