@@ -31,6 +31,9 @@ class AgentAppTests(unittest.TestCase):
                 self.assertEqual(response.status,200)
                 self.assertIn("门店经营财务诊断",html)
                 self.assertIn("/api/finance/cost-accounting",html)
+                self.assertIn("skuFiles",html)
+                self.assertIn("/api/finance/product-portfolio",html)
+                self.assertIn("导入李书赫商品JSON",html)
         finally:
             server.shutdown()
             server.server_close()
